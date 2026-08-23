@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flosy/data/user_data_repository.dart';
-import 'state.dart';
+import 'settings_state.dart';
 
 
 class CurrencyCubit extends Cubit<CurrencyState>{

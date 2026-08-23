@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flosy/signup_page/signup_state.dart';
-import 'package:flosy/signup_page/signup_cubit.dart';
+import 'package:flosy/signup_page/cubit/signup_state.dart';
+import 'package:flosy/signup_page/cubit/signup_cubit.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});

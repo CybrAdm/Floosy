@@ -1,5 +1,5 @@
 import 'package:flosy/data/transaction_model.dart';
-import 'expense_category.dart';
+import '../expense_category.dart';
 
 enum AddExpenseStatus { initial, submitting, success, failure }
 

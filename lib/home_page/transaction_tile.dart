@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/data/transaction_model.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 
 class TransactionCard extends StatelessWidget {
   final TransactionModel tx;

@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/data/user_data_repository.dart';
+import 'package:flosy/data/transaction_model.dart';
 import 'home_state.dart';
-import '../../../data/transaction_model.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   HomeCubit({UserDataRepository? repository})

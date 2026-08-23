@@ -107,26 +107,44 @@ Only the files that matter for understanding and extending the app:
 ```
 Flosy-Flutter-main/
 ├── lib/
-│   ├── main.dart                 # Firebase init, theme, locale, Cubit providers
+│   ├── main.dart
 │   ├── splash_screen.dart
-│   ├── auth_gate.dart            # Session routing
-│   ├── app_colors.dart           # Shared palette
-│   ├── local_storage.dart        # Login flag in Shared Preferences
-│   ├── firebase_options.dart     # FlutterFire generated options
+│   ├── auth_gate.dart
+│   ├── app_colors.dart
+│   ├── local_storage.dart
+│   ├── firebase_options.dart
 │   ├── data/
 │   │   ├── transaction_model.dart
 │   │   ├── user_data_repository.dart
-│   │   ├── translations.dart     # English & Arabic strings
+│   │   ├── translations.dart
 │   │   └── auth_errors.dart
 │   ├── login_page/
+│   │   ├── login_screen.dart
+│   │   └── cubit/
 │   ├── signup_page/
-│   ├── home_page/                # Dashboard, nav bar, balance card
+│   │   ├── signup_screen.dart
+│   │   └── cubit/
+│   ├── home_page/
+│   │   ├── home_page.dart
+│   │   ├── nav_bar.dart
+│   │   ├── balance_card.dart
+│   │   ├── transaction_tile.dart
+│   │   └── cubit/
 │   ├── transactions_page/
+│   │   ├── transaction_page.dart
+│   │   └── cubit/
 │   ├── reports_page/
-│   ├── add_transctions/          # Add income / expense flow
+│   │   ├── reports_screen.dart
+│   │   └── cubit/
+│   ├── add_transctions/
+│   │   ├── add_expense_screen.dart
+│   │   ├── expense_category.dart
+│   │   └── cubit/
 │   ├── settings_page/
-│   └── assets/fonts/Sora/        # App typeface
-├── firestore.rules               # Per-user read/write rules
+│   │   ├── main.dart
+│   │   └── cubit/
+│   └── assets/fonts/Sora/
+├── firestore.rules
 ├── firebase.json
 ├── pubspec.yaml
 └── README.md

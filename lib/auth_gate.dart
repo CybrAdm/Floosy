@@ -5,8 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flosy/login_page/login_screen.dart';
 import 'package:flosy/home_page/nav_bar.dart';
-import 'package:flosy/home_page/Cubit/home_cubit.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/home_page/cubit/home_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});

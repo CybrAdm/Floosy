@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/home_page/Cubit/home_cubit.dart';
-import 'package:flosy/home_page/Cubit/home_state.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
-import 'reports_cubit.dart';
-import 'reports_state.dart';
+import 'package:flosy/home_page/cubit/home_cubit.dart';
+import 'package:flosy/home_page/cubit/home_state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
+import 'cubit/reports_cubit.dart';
+import 'cubit/reports_state.dart';
 
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});

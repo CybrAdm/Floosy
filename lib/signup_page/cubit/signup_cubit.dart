@@ -1,5 +1,5 @@
 import 'package:flosy/local_storage.dart';
-import 'package:flosy/login_page/login_cubit.dart';
+import 'package:flosy/login_page/cubit/login_cubit.dart';
 import 'package:flosy/data/auth_errors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'signup_state.dart';
