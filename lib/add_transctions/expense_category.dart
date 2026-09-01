@@ -49,3 +49,12 @@ IconData iconForCategory(String name, TransactionType type) {
   }
   return Icons.category;
 }
+
+String translationKeyForCategory(String name, TransactionType type) {
+  for (final category in categoriesFor(type)) {
+    if (category.name.toLowerCase() == name.toLowerCase()) {
+      return category.translationKey;
+    }
+  }
+  return 'uncategorized';
+}

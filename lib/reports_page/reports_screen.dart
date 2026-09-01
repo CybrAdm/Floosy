@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/home_page/cubit/home_cubit.dart';
-import 'package:flosy/home_page/cubit/home_state.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
-import 'cubit/reports_cubit.dart';
-import 'cubit/reports_state.dart';
+import 'package:flosy/add_transctions/expense_category.dart';
+import 'package:flosy/data/transaction_model.dart';
+import 'package:flosy/home_page/Cubit/home_cubit.dart';
+import 'package:flosy/home_page/Cubit/home_state.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
+import 'reports_cubit.dart';
+import 'reports_state.dart';
 
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
@@ -20,12 +22,13 @@ class ReportsScreen extends StatelessWidget {
         final t = appTranslations[langState.code]!;
         final isDark = context.watch<ThemeCubit>().state;
         final symbol = context.watch<CurrencyCubit>().state.symbol;
+        
         final backgroundColor =
-            isDark ? const Color(0xFF121212) : Colors.white;
+            isDark ? const Color(0xFF121212) : AppColors.background;
         final textColor = isDark ? Colors.white : Colors.black;
         final cardBackgroundColor = isDark
             ? const Color(0xFF2C2C2C)
-            : const Color(0xFF1E1E1E);
+            : Colors.white;
 
         return Scaffold(
           backgroundColor: backgroundColor,
@@ -99,6 +102,7 @@ class ReportsScreen extends StatelessWidget {
                           state: state,
                           t: t,
                           cardBackgroundColor: cardBackgroundColor,
+                          isDark: isDark,
                         ),
                         const SizedBox(height: 20),
                         _OverviewCard(
@@ -109,6 +113,7 @@ class ReportsScreen extends StatelessWidget {
                           t: t,
                           cardBackgroundColor: cardBackgroundColor,
                           textColor: textColor,
+                          isDark: isDark,
                         ),
                         const SizedBox(height: 24),
                         _DetailsHeader(
@@ -116,12 +121,14 @@ class ReportsScreen extends StatelessWidget {
                           t: t,
                           textColor: textColor,
                           cardBackgroundColor: cardBackgroundColor,
+                          isDark: isDark,
                         ),
                         const SizedBox(height: 12),
                         if (summary.isEmpty)
                           _EmptyDetails(
                             t: t,
                             cardBackgroundColor: cardBackgroundColor,
+                            isDark: isDark,
                           )
                         else
                           ...summary.categories.map(
@@ -131,6 +138,7 @@ class ReportsScreen extends StatelessWidget {
                               symbol: symbol,
                               t: t,
                               cardBackgroundColor: cardBackgroundColor,
+                              isDark: isDark,
                             ),
                           ),
                       ],
@@ -151,20 +159,33 @@ class _ReportControls extends StatelessWidget {
     required this.state,
     required this.t,
     required this.cardBackgroundColor,
+    required this.isDark,
   });
 
   final ReportsState state;
   final Map<String, String> t;
   final Color cardBackgroundColor;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
-    final dropdownColor = cardBackgroundColor;
+    final textColor = isDark ? Colors.white : Colors.black;
+
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(18),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : Colors.black.withValues(alpha: 0.05),
+            blurRadius: isDark ? 4 : 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -186,15 +207,15 @@ class _ReportControls extends StatelessWidget {
             style: ButtonStyle(
               foregroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.black;
+                  return isDark ? Colors.black : Colors.white;
                 }
-                return Colors.white;
+                return textColor;
               }),
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.white;
+                  return isDark ? Colors.white : AppColors.primary;
                 }
-                return const Color(0xFF1E1E1E);
+                return isDark ? const Color(0xFF1E1E1E) : Colors.grey.shade100;
               }),
             ),
             onSelectionChanged: (selection) {
@@ -206,22 +227,22 @@ class _ReportControls extends StatelessWidget {
             key: ValueKey(state.dateFilter),
             initialValue: state.dateFilter,
             isExpanded: true,
-            dropdownColor: dropdownColor,
-            style: const TextStyle(color: Colors.white, fontFamily: 'Sora'),
+            dropdownColor: cardBackgroundColor,
+            style: TextStyle(color: textColor, fontFamily: 'Sora'),
             decoration: InputDecoration(
               labelText: t['period'],
-              labelStyle: const TextStyle(color: Colors.grey),
-              prefixIcon: const Icon(
+              labelStyle: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade700),
+              prefixIcon: Icon(
                 Icons.calendar_month_outlined,
-                color: Colors.white,
+                color: textColor,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.grey),
+                borderSide: BorderSide(color: isDark ? Colors.grey : Colors.grey.shade300),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.white),
+                borderSide: BorderSide(color: isDark ? Colors.white : AppColors.primary),
               ),
             ),
             items: [
@@ -259,6 +280,7 @@ class _OverviewCard extends StatelessWidget {
     required this.t,
     required this.cardBackgroundColor,
     required this.textColor,
+    required this.isDark,
   });
 
   final ReportsState state;
@@ -268,6 +290,7 @@ class _OverviewCard extends StatelessWidget {
   final Map<String, String> t;
   final Color cardBackgroundColor;
   final Color textColor;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -282,6 +305,16 @@ class _OverviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(18),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : Colors.black.withValues(alpha: 0.05),
+            blurRadius: isDark ? 4 : 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,9 +338,9 @@ class _OverviewCard extends StatelessWidget {
                   children: [
                     Text(
                       isExpense ? t['totalExpenses']! : t['totalIncome']!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: textColor,
                         fontSize: 16,
                         fontFamily: 'Sora',
                       ),
@@ -315,7 +348,10 @@ class _OverviewCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${_dateFilterLabel(state.dateFilter, t)} • ${summary.transactionCount} $countLabel',
-                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: isDark ? Colors.grey : Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -325,10 +361,10 @@ class _OverviewCard extends StatelessWidget {
           const SizedBox(height: 18),
           Text(
             _formatAmount(summary.totalAmount, symbol),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 28,
-              color: Colors.white,
+              color: textColor,
               fontFamily: 'Sora',
             ),
           ),
@@ -336,24 +372,29 @@ class _OverviewCard extends StatelessWidget {
           SizedBox(
             height: 240,
             child: summary.isEmpty
-                ? _EmptyChart(t: t)
+                ? _EmptyChart(t: t, isDark: isDark)
                 : state.activeChart == ChartView.pie
                     ? _PieChart(
                         categories: chartCategories,
                         totalAmount: summary.totalAmount,
                         symbol: symbol,
                         t: t,
+                        isDark: isDark,
                       )
                     : _BarChart(
                         categories: chartCategories,
                         symbol: symbol,
+                        isDark: isDark,
                       ),
           ),
           if (summary.categories.length > chartCategories.length) ...[
             const SizedBox(height: 8),
             Text(
               t['chartGroupsOther']!,
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
+              style: TextStyle(
+                color: isDark ? Colors.grey : Colors.grey.shade600,
+                fontSize: 12,
+              ),
             ),
           ],
         ],
@@ -368,12 +409,14 @@ class _DetailsHeader extends StatelessWidget {
     required this.t,
     required this.textColor,
     required this.cardBackgroundColor,
+    required this.isDark,
   });
 
   final ReportsState state;
   final Map<String, String> t;
   final Color textColor;
   final Color cardBackgroundColor;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -395,13 +438,14 @@ class _DetailsHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: cardBackgroundColor,
             borderRadius: BorderRadius.circular(12),
+            border: isDark ? null : Border.all(color: Colors.grey.shade300),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<SortOrder>(
               value: state.sortOrder,
               isDense: true,
               dropdownColor: cardBackgroundColor,
-              style: const TextStyle(color: Colors.white, fontFamily: 'Sora'),
+              style: TextStyle(color: textColor, fontFamily: 'Sora'),
               items: [
                 DropdownMenuItem(
                   value: SortOrder.newest,
@@ -430,9 +474,13 @@ class _DetailsHeader extends StatelessWidget {
 }
 
 class _EmptyChart extends StatelessWidget {
-  const _EmptyChart({required this.t});
+  const _EmptyChart({
+    required this.t,
+    required this.isDark,
+  });
 
   final Map<String, String> t;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -444,9 +492,9 @@ class _EmptyChart extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             t['noMatchPeriod']!,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: isDark ? Colors.white : Colors.black,
               fontFamily: 'Sora',
             ),
           ),
@@ -466,10 +514,12 @@ class _EmptyDetails extends StatelessWidget {
   const _EmptyDetails({
     required this.t,
     required this.cardBackgroundColor,
+    required this.isDark,
   });
 
   final Map<String, String> t;
   final Color cardBackgroundColor;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -479,6 +529,7 @@ class _EmptyDetails extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(18),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
       ),
       child: Column(
         children: [
@@ -487,9 +538,9 @@ class _EmptyDetails extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             t['noCategoryDetails']!,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: isDark ? Colors.white : Colors.black,
               fontFamily: 'Sora',
             ),
           ),
@@ -505,12 +556,14 @@ class _PieChart extends StatelessWidget {
     required this.totalAmount,
     required this.symbol,
     required this.t,
+    required this.isDark,
   });
 
   final List<ReportCategory> categories;
   final double totalAmount;
   final String symbol;
   final Map<String, String> t;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -546,16 +599,19 @@ class _PieChart extends StatelessWidget {
               children: [
                 Text(
                   t['total']!,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  style: TextStyle(
+                    color: isDark ? Colors.grey : Colors.grey.shade600,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _formatAmount(totalAmount, symbol),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: isDark ? Colors.white : Colors.black,
                       fontFamily: 'Sora',
                     ),
                   ),
@@ -573,10 +629,12 @@ class _BarChart extends StatelessWidget {
   const _BarChart({
     required this.categories,
     required this.symbol,
+    required this.isDark,
   });
 
   final List<ReportCategory> categories;
   final String symbol;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -598,7 +656,8 @@ class _BarChart extends StatelessWidget {
             tooltipBorderRadius: BorderRadius.circular(12),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
-            getTooltipColor: (_) => const Color(0xFF1E1E1E),
+            getTooltipColor: (_) =>
+                isDark ? const Color(0xFF1E1E1E) : Colors.black,
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final categoryIndex = group.x.toInt();
               if (categoryIndex < 0 || categoryIndex >= categories.length) {
@@ -622,7 +681,9 @@ class _BarChart extends StatelessWidget {
           horizontalInterval: maxY / 4,
           getDrawingHorizontalLine: (_) {
             return FlLine(
-              color: Colors.white.withValues(alpha: 0.12),
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.black.withValues(alpha: 0.08),
               strokeWidth: 1,
             );
           },
@@ -648,7 +709,10 @@ class _BarChart extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey, fontSize: 10),
+                      style: TextStyle(
+                        color: isDark ? Colors.grey : Colors.grey.shade700,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
                 );
@@ -691,6 +755,7 @@ class _CategoryTile extends StatelessWidget {
     required this.symbol,
     required this.t,
     required this.cardBackgroundColor,
+    required this.isDark,
   });
 
   final ReportCategory category;
@@ -698,6 +763,7 @@ class _CategoryTile extends StatelessWidget {
   final String symbol;
   final Map<String, String> t;
   final Color cardBackgroundColor;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -709,7 +775,16 @@ class _CategoryTile extends StatelessWidget {
         : t['transactions']!;
     final name = category.name == 'Uncategorized'
         ? t['uncategorized']!
-        : (t['cat${category.name}'] ?? category.name);
+        : (t[translationKeyForCategory(
+                  category.name,
+                  TransactionType.expense,
+                )] ??
+                t[translationKeyForCategory(
+                  category.name,
+                  TransactionType.income,
+                )] ??
+                category.name);
+    final textColor = isDark ? Colors.white : Colors.black;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -717,6 +792,16 @@ class _CategoryTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(18),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : Colors.black.withValues(alpha: 0.05),
+            blurRadius: isDark ? 4 : 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -741,9 +826,9 @@ class _CategoryTile extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: textColor,
                           fontFamily: 'Sora',
                         ),
                       ),
@@ -751,7 +836,10 @@ class _CategoryTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       '$percentageLabel%',
-                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: isDark ? Colors.grey : Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -766,7 +854,10 @@ class _CategoryTile extends StatelessWidget {
                 const SizedBox(height: 7),
                 Text(
                   '${category.transactionCount} $countLabel',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  style: TextStyle(
+                    color: isDark ? Colors.grey : Colors.grey.shade600,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -774,9 +865,9 @@ class _CategoryTile extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             _formatAmount(category.amount, symbol),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: textColor,
               fontFamily: 'Sora',
             ),
           ),

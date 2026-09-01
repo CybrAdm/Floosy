@@ -23,6 +23,28 @@ class TransactionModel {
     this.note,
   });
 
+  TransactionModel copyWith({
+    String? id,
+    String? title,
+    double? amount,
+    TransactionType? type,
+    String? category,
+    IconData? icon,
+    DateTime? date,
+    String? note,
+  }) {
+    return TransactionModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      type: type ?? this.type,
+      category: category ?? this.category,
+      icon: icon ?? this.icon,
+      date: date ?? this.date,
+      note: note ?? this.note,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

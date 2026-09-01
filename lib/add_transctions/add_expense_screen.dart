@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/home_page/cubit/home_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
+import 'package:flosy/home_page/Cubit/home_cubit.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
 import 'package:flosy/data/transaction_model.dart';
-import 'cubit/add_expense_cubit.dart';
-import 'cubit/add_expense_state.dart';
+import 'package:flosy/add_transctions/add_expense_cubit.dart';
+import 'package:flosy/add_transctions/add_expense_state.dart';
+import 'package:flosy/budget_alert.dart';
 
 class AddExpenseScreen extends StatelessWidget {
-  const AddExpenseScreen({super.key});
+  const AddExpenseScreen({super.key, this.existing});
+
+  final TransactionModel? existing;
 
   @override
   Widget build(BuildContext context) {
@@ -18,14 +21,40 @@ class AddExpenseScreen extends StatelessWidget {
       create: (context) => AddExpenseCubit(
         homeCubit: context.read<HomeCubit>(),
         budgetCubit: context.read<BudgetCubit>(),
+        existing: existing,
       ),
       child: const _AddExpenseView(),
     );
   }
 }
 
-class _AddExpenseView extends StatelessWidget {
+class _AddExpenseView extends StatefulWidget {
   const _AddExpenseView();
+
+  @override
+  State<_AddExpenseView> createState() => _AddExpenseViewState();
+}
+
+class _AddExpenseViewState extends State<_AddExpenseView> {
+  late final TextEditingController _amountController;
+  late final TextEditingController _titleController;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AddExpenseCubit>().state;
+    _amountController = TextEditingController(
+      text: state.amount > 0 ? state.amount.toStringAsFixed(0) : '',
+    );
+    _titleController = TextEditingController(text: state.title);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _titleController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickDate(
     BuildContext context,
@@ -47,7 +76,12 @@ class _AddExpenseView extends StatelessWidget {
                     surface: Color(0xFF1E1E1E),
                     onSurface: Colors.white,
                   )
-                : const ColorScheme.light(primary: AppColors.primary),
+                : const ColorScheme.light(
+                    primary: AppColors.primary,
+                    onPrimary: Colors.white,
+                    surface: Colors.white,
+                    onSurface: Colors.black,
+                  ),
           ),
           child: child!,
         );
@@ -68,11 +102,11 @@ class _AddExpenseView extends StatelessWidget {
         final t = appTranslations[langState.code]!;
         final isArabic = langState.code == 'ar';
         final isDark = context.watch<ThemeCubit>().state;
-        final backgroundColor =
-            isDark ? AppColors.backgroundDark : AppColors.background;
+        
+        final backgroundColor = isDark ? AppColors.backgroundDark : Colors.white;
         final textColor = isDark ? Colors.white : Colors.black;
         final cardBackgroundColor =
-            isDark ? const Color(0xFF2C2C2C) : const Color(0xFF1E1E1E);
+            isDark ? const Color(0xFF2C2C2C) : Colors.white;
 
         return Directionality(
           textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -82,16 +116,19 @@ class _AddExpenseView extends StatelessWidget {
               child: BlocListener<AddExpenseCubit, AddExpenseState>(
                 listenWhen: (previous, current) =>
                     previous.status != current.status,
-                listener: (context, state) {
+                listener: (context, state) async {
                   if (state.status == AddExpenseStatus.success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(t['transactionSaved']!),
-                        backgroundColor:
-                            isDark ? const Color(0xFF2C2C2C) : AppColors.primary,
-                      ),
-                    );
-                    Navigator.of(context).maybePop();
+                    if (state.type == TransactionType.expense) {
+                      await showBudgetAlert(
+                        context,
+                        context.read<BudgetCubit>().state,
+                      );
+                    }
+                    if (context.mounted) {
+                      Navigator.of(context).pop(
+                        state.isEditing ? null : state.savedTransaction,
+                      );
+                    }
                   } else if (state.status == AddExpenseStatus.failure &&
                       state.errorMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -120,7 +157,9 @@ class _AddExpenseView extends StatelessWidget {
                             const SizedBox(height: 24),
                             _AmountCard(
                               t: t,
+                              isDark: isDark,
                               cardBackgroundColor: cardBackgroundColor,
+                              controller: _amountController,
                             ),
                             const SizedBox(height: 24),
                             _sectionLabel(
@@ -132,7 +171,9 @@ class _AddExpenseView extends StatelessWidget {
                             const SizedBox(height: 8),
                             _TitleField(
                               t: t,
+                              isDark: isDark,
                               cardBackgroundColor: cardBackgroundColor,
+                              controller: _titleController,
                             ),
                             const SizedBox(height: 24),
                             _sectionLabel(
@@ -146,6 +187,7 @@ class _AddExpenseView extends StatelessWidget {
                               onTap: (date) =>
                                   _pickDate(context, date, isDark),
                               formatDate: _formatDate,
+                              isDark: isDark,
                               cardBackgroundColor: cardBackgroundColor,
                             ),
                             const SizedBox(height: 24),
@@ -193,8 +235,10 @@ class _AddExpenseView extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
-            child: Text(
-              t['addTransaction']!,
+            child:             Text(
+              context.watch<AddExpenseCubit>().state.isEditing
+                  ? (t['editTransaction'] ?? t['addTransaction']!)
+                  : t['addTransaction']!,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
@@ -266,61 +310,84 @@ class _AddExpenseView extends StatelessWidget {
 
 class _AmountCard extends StatelessWidget {
   final Map<String, String> t;
+  final bool isDark;
   final Color cardBackgroundColor;
+  final TextEditingController controller;
 
   const _AmountCard({
     required this.t,
+    required this.isDark,
     required this.cardBackgroundColor,
+    required this.controller,
   });
 
   @override
   Widget build(BuildContext context) {
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final inputBgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA);
+    final inputTextColor = isDark ? Colors.white : Colors.black;
+    final hintColor = isDark ? Colors.white38 : Colors.grey.shade400;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(20),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             t['amount']!,
-            style: const TextStyle(fontSize: 15, color: Colors.white70),
+            style: TextStyle(
+              fontSize: 15,
+              color: isDark ? Colors.white70 : Colors.grey.shade700,
+            ),
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFF121212),
+              color: inputBgColor,
               borderRadius: BorderRadius.circular(14),
+              border: isDark ? null : Border.all(color: Colors.grey.shade300),
             ),
             child: Row(
               children: [
                 Text(
                   symbol,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: inputTextColor,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
+                    controller: controller,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: inputTextColor,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: '0.00',
-                      hintStyle: TextStyle(color: Colors.white38),
+                      hintStyle: TextStyle(color: hintColor),
                       border: InputBorder.none,
                       isDense: true,
                     ),
@@ -339,11 +406,15 @@ class _AmountCard extends StatelessWidget {
 
 class _TitleField extends StatelessWidget {
   final Map<String, String> t;
+  final bool isDark;
   final Color cardBackgroundColor;
+  final TextEditingController controller;
 
   const _TitleField({
     required this.t,
+    required this.isDark,
     required this.cardBackgroundColor,
+    required this.controller,
   });
 
   @override
@@ -352,18 +423,34 @@ class _TitleField extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBackgroundColor,
         borderRadius: BorderRadius.circular(14),
+        border: isDark ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: BlocBuilder<AddExpenseCubit, AddExpenseState>(
         buildWhen: (previous, current) => previous.type != current.type,
         builder: (context, state) {
           return TextField(
-            style: const TextStyle(fontSize: 16, color: Colors.white),
+            controller: controller,
+            style: TextStyle(
+              fontSize: 16,
+              color: isDark ? Colors.white : Colors.black,
+            ),
             decoration: InputDecoration(
               hintText: state.type == TransactionType.income
                   ? t['hintTitleIncome']
                   : t['hintTitle'],
-              hintStyle: const TextStyle(color: Colors.white38),
+              hintStyle: TextStyle(
+                color: isDark ? Colors.white38 : Colors.grey.shade400,
+              ),
               border: InputBorder.none,
             ),
             onChanged: (value) =>
@@ -378,16 +465,20 @@ class _TitleField extends StatelessWidget {
 class _DateField extends StatelessWidget {
   final void Function(DateTime current) onTap;
   final String Function(DateTime) formatDate;
+  final bool isDark;
   final Color cardBackgroundColor;
 
   const _DateField({
     required this.onTap,
     required this.formatDate,
+    required this.isDark,
     required this.cardBackgroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final iconBgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF0F0F0);
+
     return BlocBuilder<AddExpenseCubit, AddExpenseState>(
       buildWhen: (previous, current) => previous.date != current.date,
       builder: (context, state) {
@@ -398,6 +489,16 @@ class _DateField extends StatelessWidget {
             decoration: BoxDecoration(
               color: cardBackgroundColor,
               borderRadius: BorderRadius.circular(14),
+              border: isDark ? null : Border.all(color: Colors.grey.shade300),
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
@@ -405,26 +506,29 @@ class _DateField extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF121212),
+                    color: iconBgColor,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.calendar_today,
                     size: 16,
-                    color: Colors.white,
+                    color: isDark ? Colors.white : Colors.black,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Text(
                   formatDate(state.date),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white,
+                    color: isDark ? Colors.white : Colors.black,
                   ),
                 ),
                 const Spacer(),
-                const Icon(Icons.chevron_right, color: Colors.white38),
+                Icon(
+                  Icons.chevron_right,
+                  color: isDark ? Colors.white38 : Colors.grey.shade400,
+                ),
               ],
             ),
           ),
@@ -455,6 +559,16 @@ class _TypeSelector extends StatelessWidget {
           decoration: BoxDecoration(
             color: cardBackgroundColor,
             borderRadius: BorderRadius.circular(18),
+            border: isDark ? null : Border.all(color: Colors.grey.shade300),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -490,6 +604,17 @@ class _TypeSelector extends StatelessWidget {
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final Color buttonBgColor;
+    final Color buttonTextColor;
+
+    if (isDark) {
+      buttonBgColor = selected ? Colors.white : const Color(0xFF1E1E1E);
+      buttonTextColor = selected ? Colors.black : Colors.white;
+    } else {
+      buttonBgColor = selected ? Colors.black : Colors.grey.shade100;
+      buttonTextColor = selected ? Colors.white : Colors.black;
+    }
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -497,18 +622,18 @@ class _TypeSelector extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected
-                ? Colors.white
-                : (isDark ? const Color(0xFF1E1E1E) : const Color(0xFF2C2C2C)),
+            color: buttonBgColor,
             borderRadius: BorderRadius.circular(10),
-            border: selected ? Border.all(color: const Color(0xffdddddd)) : null,
+            border: selected && isDark
+                ? Border.all(color: const Color(0xffdddddd))
+                : null,
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: selected ? Colors.black : Colors.white,
+              color: buttonTextColor,
             ),
           ),
         ),
@@ -549,31 +674,35 @@ class _CategoryGrid extends StatelessWidget {
           itemBuilder: (context, index) {
             final category = categories[index];
             final isSelected = state.selectedCategoryIndex == index;
+
+            final borderColor = isSelected
+                ? (isDark ? Colors.white : Colors.black)
+                : (isDark ? Colors.white12 : Colors.grey.shade300);
+
+            final categoryTextColor = isDark ? Colors.white : Colors.black;
+
             return InkWell(
               onTap: () =>
                   context.read<AddExpenseCubit>().categorySelected(index),
               borderRadius: BorderRadius.circular(18),
               child: Container(
-                padding: isSelected && !isDark
-                    ? const EdgeInsets.all(2)
-                    : EdgeInsets.zero,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: isSelected && !isDark
-                      ? Border.all(color: Colors.black, width: 2)
+                  border: Border.all(
+                    color: borderColor,
+                    width: isSelected ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  color: cardBackgroundColor,
+                  boxShadow: !isDark && !isSelected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
                       : null,
                 ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: isSelected
-                          ? Colors.white
-                          : (isDark ? Colors.white12 : Colors.black26),
-                      width: isSelected ? 2 : 1,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    color: cardBackgroundColor,
-                  ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -594,17 +723,16 @@ class _CategoryGrid extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       t[category.translationKey] ?? category.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                        color: categoryTextColor,
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
                 ),
               ),
             );

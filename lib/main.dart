@@ -1,11 +1,11 @@
-import 'package:flosy/home_page/cubit/home_cubit.dart';
+import 'package:flosy/home_page/Cubit/home_cubit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/splash_screen.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
-import 'package:flosy/reports_page/cubit/reports_cubit.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/reports_page/reports_cubit.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flosy/firebase_options.dart';

@@ -1,14 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'cubit/settings_cubit.dart';
-import 'cubit/settings_state.dart';
+import 'cubit.dart';
+import 'state.dart';
 import '../data/translations.dart';
 import '../auth_gate.dart';
-import '../local_storage.dart';
+import '../app_colors.dart';
+import '../home_page/Cubit/home_cubit.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,89 +15,15 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsState extends State<SettingsScreen> {
-
-  Map<String, String> _t(BuildContext context) {
-    return appTranslations[context.read<LanguageCubit>().state.code]!;
-  }
-
-  Future<void> _pickProfileImage(BuildContext context) async {
-    final cubit = context.read<ProfileCubit>();
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      cubit.updateImage(picked.path);
-    }
-  }
-
-  void _showEditNameSheet(BuildContext context) {
-    final cubit = context.read<ProfileCubit>();
-    final nameController = TextEditingController(text: cubit.state.name);
-    final t = _t(context);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (dialogContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t['editName']!,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  hintText: t['yourName'],
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await _pickProfileImage(context);
-                      },
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: Text(t['changePhoto']!),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (nameController.text.trim().isNotEmpty) {
-                          cubit.updateName(nameController.text.trim());
-                        }
-                        Navigator.pop(dialogContext);
-                      },
-                      child: Text(t['save']!),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  Map<String, String> _getTranslations(BuildContext context) {
+    final langCode = context.read<LanguageCubit>().state.code;
+    return appTranslations[langCode] ?? appTranslations['en']!;
   }
 
   Future<void> _logout(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
-    await LocalStorageService.clear();
+    await context.read<ProfileCubit>().logout();
     if (!context.mounted) return;
+
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const AuthGate()),
@@ -109,135 +32,194 @@ class _SettingsState extends State<SettingsScreen> {
   }
 
   Future<void> _contactSupport(BuildContext context) async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: 'adam.egy6@gmail.com',
-      query: 'subject=Support Request',
-    );
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${_t(context)['emailError']}: $e')),
-        );
-      }
+    final success = await context.read<ProfileCubit>().contactSupport();
+    if (!success && context.mounted) {
+      final t = _getTranslations(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t['emailError'] ?? 'Error sending email')),
+      );
     }
   }
 
-  void _showBudgetSheet(BuildContext context) {
-    final cubit = context.read<BudgetCubit>();
-    final t = _t(context);
-    final limitController =
-        TextEditingController(text: cubit.state.budgetLimit == 0 ? '' : cubit.state.budgetLimit.toString());
-
-    showModalBottomSheet(
+  Future<void> _showChangePassword(
+    BuildContext context,
+    Map<String, String> t,
+  ) async {
+    final changed = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      builder: (dialogContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BlocBuilder<BudgetCubit, BudgetState>(
-                bloc: cubit,
-                builder: (context, liveState) {
-                  return Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${t['spent']}: ${liveState.spent.toStringAsFixed(0)}  /  ${t['limit']}: ${liveState.budgetLimit.toStringAsFixed(0)}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  );
-                },
-              ),
-              Text(
-                t['setBudgetLimit']!,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: limitController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  hintText: t['hintLimit'],
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: () {
-                  final value = double.tryParse(limitController.text);
-                  if (value != null) {
-                    cubit.setBudgetLimit(value);
-                  }
-                },
-                child: Text(t['saveLimit']!),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () {
-                  cubit.resetSpent();
-                },
-                child: Text(t['resetSpent']!),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (_) => _ChangePasswordDialog(
+        translations: t,
+        profileCubit: context.read<ProfileCubit>(),
+        isDark: context.read<ThemeCubit>().state,
+      ),
+    );
+    if (changed != true || !mounted) return;
+    ScaffoldMessenger.of(this.context).showSnackBar(
+      SnackBar(
+        content: Text(t['passwordChanged'] ?? 'Password updated'),
+      ),
     );
   }
 
-  void _showLanguagePicker(BuildContext context) {
-    final cubit = context.read<LanguageCubit>();
-    showModalBottomSheet(
+  Future<void> _showDeleteAccount(
+    BuildContext context,
+    Map<String, String> t,
+  ) async {
+    final passwordController = TextEditingController();
+    final isDark = context.read<ThemeCubit>().state;
+    final titleColor = isDark ? Colors.white : Colors.black;
+    final bodyColor = isDark ? Colors.white70 : Colors.black87;
+    final fieldFill = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text('English'),
-                onTap: () {
-                  cubit.changelanguage(const EnglishLanguage());
-                  Navigator.pop(dialogContext);
-                },
+        var deleting = false;
+        var obscurePassword = true;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor:
+                  isDark ? const Color(0xFF1E1E1E) : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
               ),
-              ListTile(
-                title: const Text('العربية'),
-                onTap: () {
-                  cubit.changelanguage(const ArabicLanguage());
-                  Navigator.pop(dialogContext);
-                },
+              title: Text(
+                t['deleteAccount'] ?? 'Delete account',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: titleColor,
+                ),
               ),
-            ],
-          ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    t['deleteAccountWarning']!,
+                    style: TextStyle(color: bodyColor, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: obscurePassword,
+                    enabled: !deleting,
+                    style: TextStyle(color: titleColor),
+                    decoration: InputDecoration(
+                      labelText: t['currentPassword'] ?? 'Password',
+                      labelStyle: TextStyle(color: bodyColor),
+                      filled: true,
+                      fillColor: fieldFill,
+                      suffixIcon: IconButton(
+                        onPressed: deleting
+                            ? null
+                            : () => setDialogState(
+                                  () => obscurePassword = !obscurePassword,
+                                ),
+                        icon: Icon(
+                          obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: bodyColor,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? Colors.transparent
+                              : Colors.grey.shade300,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: isDark ? Colors.white : AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed:
+                      deleting ? null : () => Navigator.pop(dialogContext),
+                  child: Text(
+                    t['cancel'] ?? 'Cancel',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: titleColor,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: deleting
+                      ? null
+                      : () async {
+                          setDialogState(() => deleting = true);
+                          final error = await this
+                              .context
+                              .read<ProfileCubit>()
+                              .deleteAccount(
+                                password: passwordController.text,
+                              );
+                          if (!dialogContext.mounted) return;
+                          if (error == null) {
+                            if (!mounted) return;
+                            this.context.read<HomeCubit>().onLoggedOut();
+                            this.context.read<BudgetCubit>().onLoggedOut();
+                            final navigator = Navigator.of(this.context);
+                            Navigator.pop(dialogContext);
+                            navigator.pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) => const AuthGate(),
+                              ),
+                              (route) => false,
+                            );
+                          } else {
+                            setDialogState(() => deleting = false);
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(t[error] ?? error),
+                                backgroundColor: AppColors.expense,
+                              ),
+                            );
+                          }
+                        },
+                  child: deleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          t['delete'] ?? 'Delete',
+                          style: const TextStyle(
+                            color: AppColors.expense,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
+    passwordController.dispose();
   }
 
   void _showCurrencyPicker(BuildContext context) {
     final cubit = context.read<CurrencyCubit>();
+
     showModalBottomSheet(
       context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (dialogContext) {
-        return Container(
-          padding: const EdgeInsets.all(16),
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -269,33 +251,233 @@ class _SettingsState extends State<SettingsScreen> {
     );
   }
 
+  void _showLanguagePicker(BuildContext context) {
+    final cubit = context.read<LanguageCubit>();
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (dialogContext) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('English'),
+                onTap: () {
+                  cubit.changelanguage(const EnglishLanguage());
+                  Navigator.pop(dialogContext);
+                },
+              ),
+              ListTile(
+                title: const Text('العربية'),
+                onTap: () {
+                  cubit.changelanguage(const ArabicLanguage());
+                  Navigator.pop(dialogContext);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showBudgetSheet(BuildContext context, Map<String, String> t) {
+    final cubit = context.read<BudgetCubit>();
+    final limitController = TextEditingController(
+      text: cubit.state.budgetLimit == 0
+          ? ''
+          : cubit.state.budgetLimit.toString(),
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (dialogContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BlocBuilder<BudgetCubit, BudgetState>(
+                bloc: cubit,
+                builder: (context, liveState) {
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      liveState.budgetLimit > 0
+                          ? '${t['spent'] ?? 'Spent'}: ${liveState.spent.toStringAsFixed(0)}  /  ${t['limit'] ?? 'Limit'}: ${liveState.budgetLimit.toStringAsFixed(0)}'
+                          : (t['noBudgetSet'] ?? 'Not Set'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  );
+                },
+              ),
+              Text(
+                t['setBudgetLimit'] ?? 'Set Budget Limit',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: limitController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  hintText: t['hintLimit'],
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () {
+                  final value = double.tryParse(limitController.text);
+                  if (value != null) {
+                    cubit.setBudgetLimit(value);
+                  }
+                  Navigator.pop(dialogContext);
+                },
+                child: Text(t['saveLimit'] ?? 'Save Limit'),
+              ),
+              TextButton(
+                onPressed: () {
+                  cubit.resetSpent();
+                  Navigator.pop(dialogContext);
+                },
+                child: Text(t['resetSpent'] ?? 'Reset Spent'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showEditNameSheet(BuildContext context, Map<String, String> t) {
+    final cubit = context.read<ProfileCubit>();
+    final nameController = TextEditingController(text: cubit.state.name);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (dialogContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t['editProfile'] ?? t['editName']!,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  hintText: t['yourName'] ?? 'Your Name',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  // Expanded(
+                  //   child: OutlinedButton.icon(
+                  //     onPressed: () async {
+                  //       await cubit.pickAndUpdateImage();
+                  //     },
+                  //     icon: const Icon(Icons.photo_camera_outlined),
+                  //     label: Text(t['changePhoto'] ?? 'Photo'),
+                  //   ),
+                  // ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final text = nameController.text.trim();
+                        if (text.isNotEmpty) {
+                          cubit.updateName(text);
+                        }
+                        Navigator.pop(dialogContext);
+                      },
+                      child: Text(t['save'] ?? 'Save'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDarkMode = context.watch<ThemeCubit>().state;
     final backgroundColor = isDarkMode ? const Color(0xFF121212) : Colors.white;
     final textColor = isDarkMode ? Colors.white : Colors.black;
     final cardBackgroundColor = isDarkMode
+        ? const Color(0xFF1E1E1E)
+        : Colors.white;
+    final buttonBgColor = isDarkMode
         ? const Color(0xFF2C2C2C)
-        : const Color(0xFF1E1E1E);
+        : Colors.grey[200];
 
     return BlocBuilder<LanguageCubit, LanguageState>(
       builder: (context, langState) {
-        final t = appTranslations[langState.code]!;
+        final t = appTranslations[langState.code] ?? appTranslations['en']!;
         final isArabic = langState.code == 'ar';
 
         return Directionality(
-            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-            child: Scaffold(
-              backgroundColor: backgroundColor,
-              body: SafeArea(
+          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          child: Scaffold(
+            backgroundColor: backgroundColor,
+            body: SafeArea(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.all(20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      t['settings']!,
+                      t['settings'] ?? 'Settings',
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -305,46 +487,83 @@ class _SettingsState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 25),
 
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cardBackgroundColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                    // Vertical Profile Section
+                    _buildCardContainer(
+                      isDarkMode: isDarkMode,
+                      cardBackgroundColor: cardBackgroundColor,
                       child: BlocBuilder<ProfileCubit, ProfileState>(
                         builder: (context, profileState) {
-                          return Row(
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              GestureDetector(
-                                onTap: () => _pickProfileImage(context),
-                                child: CircleAvatar(
-                                  radius: 30,
-                                  backgroundColor: Colors.cyan,
-                                  backgroundImage: profileState.imagePath != null
-                                      ? FileImage(File(profileState.imagePath!))
-                                      : null,
-                                  child: profileState.imagePath == null
-                                      ? const Icon(Icons.person, color: Colors.white)
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      profileState.name,
-                                      style: const TextStyle(color: Colors.white, fontSize: 18),
+                              Stack(
+                                alignment: Alignment.bottomRight,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => context
+                                        .read<ProfileCubit>()
+                                        .pickAndUpdateImage(),
+                                    child: CircleAvatar(
+                                      radius: 45,
+                                      backgroundColor: Colors.cyan,
+                                      backgroundImage: profileState.hasPhoto
+                                          ? MemoryImage(profileState.imageBytes!)
+                                          : null,
+                                      child: profileState.hasPhoto
+                                          ? null
+                                          : const Icon(
+                                              Icons.person,
+                                              color: Colors.white,
+                                              size: 40,
+                                            ),
                                     ),
-                                    
-                                  ],
+                                  ),
+                                  InkWell(
+                                    onTap: () => context
+                                        .read<ProfileCubit>()
+                                        .pickAndUpdateImage(),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.blue,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                profileState.name,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              IconButton(
-                                onPressed: () => _showEditNameSheet(context),
-                                icon: const Icon(Icons.edit, color: Colors.white),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: () => _showEditNameSheet(context, t),
+                                icon: const Icon(Icons.edit, size: 16),
+                                label: Text(t['editProfile'] ?? t['editName']!),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: textColor,
+                                  side: BorderSide(
+                                    color: isDarkMode
+                                        ? Colors.white38
+                                        : Colors.grey.shade400,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                ),
                               ),
                             ],
                           );
@@ -353,205 +572,151 @@ class _SettingsState extends State<SettingsScreen> {
                     ),
 
                     const SizedBox(height: 25),
-
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: Text(
-                        t['general']!,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ),
+                    _buildSectionTitle(t['general'] ?? 'GENERAL', textColor),
                     const SizedBox(height: 15),
 
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cardBackgroundColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                    // General Section Card
+                    _buildCardContainer(
+                      isDarkMode: isDarkMode,
+                      cardBackgroundColor: cardBackgroundColor,
                       child: Column(
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.translate,
-                                  color: Colors.blue,
-                                  size: 20,
-                                ),
-                              ),
+                              _buildIconTile(Icons.translate, Colors.blue),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Text(
-                                  t['language']!,
-                                  style: const TextStyle(color: Colors.white, fontSize: 18),
+                                  t['language'] ?? 'Language',
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 18,
+                                  ),
                                 ),
                               ),
-                              Builder(
-                                builder: (innerContext) {
-                                  return ElevatedButton(
-                                    onPressed: () =>
-                                        _showLanguagePicker(innerContext),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.grey[800],
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 24,
-                                        vertical: 12,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      langState.label,
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 18),
-                                    ),
-                                  );
-                                },
+                              ElevatedButton(
+                                onPressed: () => _showLanguagePicker(context),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: buttonBgColor,
+                                  foregroundColor: textColor,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: Text(
+                                  langState.label,
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 16,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          const Divider(color: Colors.grey, thickness: 1),
-                          const SizedBox(height: 10),
-
+                          const Divider(height: 20),
                           BlocBuilder<BudgetCubit, BudgetState>(
                             builder: (context, budgetState) {
-                              Color statusColor;
-                              String statusLabel;
+                              Color statusColor = Colors.grey;
+                              String statusLabel =
+                                  t['noBudgetSet'] ?? 'No Budget';
+
                               if (budgetState is BudgetExceeded) {
                                 statusColor = Colors.redAccent;
-                                statusLabel = t['overBudget']!;
+                                statusLabel = t['overBudget'] ?? 'Exceeded';
                               } else if (budgetState is BudgetWarning) {
                                 statusColor = Colors.orangeAccent;
-                                statusLabel = t['nearLimit']!;
+                                statusLabel = t['nearLimit'] ?? 'Warning';
                               } else if (budgetState.budgetLimit > 0) {
-                                statusColor = Colors.greenAccent.shade400;
-                                statusLabel = t['onTrack']!;
-                              } else {
-                                statusColor = Colors.grey;
-                                statusLabel = t['noBudgetSet']!;
+                                statusColor = Colors.green;
+                                statusLabel = t['onTrack'] ?? 'On Track';
                               }
 
-                              return Builder(
-                                builder: (innerContext) {
-                                  return InkWell(
-                                    onTap: () => _showBudgetSheet(innerContext),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: statusColor.withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(10),
-                                          ),
-                                          child: Icon(
-                                            Icons.notifications_none_rounded,
-                                            color: statusColor,
-                                            size: 20,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                t['budget']!,
-                                                style: const TextStyle(
-                                                    color: Colors.white, fontSize: 18),
+                              return InkWell(
+                                onTap: () => _showBudgetSheet(context, t),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4.0,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      _buildIconTile(
+                                        Icons.notifications_none_rounded,
+                                        statusColor,
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              t['budget'] ?? 'Budget',
+                                              style: TextStyle(
+                                                color: textColor,
+                                                fontSize: 18,
                                               ),
-                                              if (budgetState.budgetLimit > 0)
-                                                Text(
-                                                  '${budgetState.spent.toStringAsFixed(0)} / ${budgetState.budgetLimit.toStringAsFixed(0)}',
-                                                  style: const TextStyle(
-                                                      color: Colors.grey, fontSize: 12),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: statusColor.withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                          child: Text(
-                                            statusLabel,
-                                            style: TextStyle(
-                                              color: statusColor,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
                                             ),
+                                            if (budgetState.budgetLimit > 0)
+                                              Text(
+                                                '${budgetState.spent.toStringAsFixed(0)} / ${budgetState.budgetLimit.toStringAsFixed(0)}',
+                                                style: const TextStyle(
+                                                  color: Colors.grey,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      Chip(
+                                        label: Text(
+                                          statusLabel,
+                                          style: TextStyle(
+                                            color: statusColor,
+                                            fontWeight: FontWeight.bold,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  );
-                                },
+                                        backgroundColor: statusColor.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        side: BorderSide.none,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               );
                             },
                           ),
-                          const SizedBox(height: 10),
-                          const Divider(color: Colors.grey, thickness: 1),
-                          const SizedBox(height: 10),
-
+                          const Divider(height: 20),
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.attach_money,
-                                  color: Colors.amber,
-                                  size: 20,
-                                ),
-                              ),
+                              _buildIconTile(Icons.attach_money, Colors.amber),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Text(
-                                  t['currency']!,
-                                  style: const TextStyle(color: Colors.white, fontSize: 18),
+                                  t['currency'] ?? 'Currency',
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 18,
+                                  ),
                                 ),
                               ),
                               BlocBuilder<CurrencyCubit, CurrencyState>(
                                 builder: (context, state) {
                                   return ElevatedButton(
-                                    onPressed: () => _showCurrencyPicker(context),
+                                    onPressed: () =>
+                                        _showCurrencyPicker(context),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.grey[800],
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
+                                      backgroundColor: buttonBgColor,
+                                      foregroundColor: textColor,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     child: Text(
                                       '${state.symbol} (${state.code.toUpperCase()})',
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: textColor,
                                         fontSize: 16,
                                       ),
                                     ),
@@ -565,198 +730,193 @@ class _SettingsState extends State<SettingsScreen> {
                     ),
 
                     const SizedBox(height: 25),
-
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: Text(
-                        t['appearance']!,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
+                    _buildSectionTitle(
+                      t['appearance'] ?? 'APPEARANCE',
+                      textColor,
                     ),
                     const SizedBox(height: 15),
 
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cardBackgroundColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                    // Appearance Card
+                    _buildCardContainer(
+                      isDarkMode: isDarkMode,
+                      cardBackgroundColor: cardBackgroundColor,
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.pink.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.dark_mode_outlined,
-                              color: Colors.pink,
-                              size: 20,
-                            ),
-                          ),
+                          _buildIconTile(Icons.dark_mode_outlined, Colors.pink),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Text(
-                              t['darkMode']!,
-                              style: const TextStyle(color: Colors.white, fontSize: 18),
+                              t['darkMode'] ?? 'Dark Mode',
+                              style: TextStyle(color: textColor, fontSize: 18),
                             ),
                           ),
                           Switch(
                             value: isDarkMode,
-                            onChanged: (value) {
-                              context.read<ThemeCubit>().setDarkMode(value);
-                            },
-                            activeThumbColor: Colors.white,
+                            onChanged: (value) =>
+                                context.read<ThemeCubit>().setDarkMode(value),
                             activeTrackColor: const Color(0xFF8C7DFF),
-                            inactiveThumbColor: Colors.grey,
-                            inactiveTrackColor: Colors.black26,
                           ),
                         ],
                       ),
                     ),
 
                     const SizedBox(height: 25),
-
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: Text(
-                        t['dataManagement']!,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
+                    _buildSectionTitle(
+                      t['dataManagement'] ?? 'SUPPORT & ACCOUNT',
+                      textColor,
                     ),
                     const SizedBox(height: 15),
 
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cardBackgroundColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                    // Support Card
+                    _buildCardContainer(
+                      isDarkMode: isDarkMode,
+                      cardBackgroundColor: cardBackgroundColor,
                       child: Column(
                         children: [
-                          Builder(
-                            builder: (innerContext) {
-                              return InkWell(
-                                onTap: () => _contactSupport(innerContext),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: const Icon(
-                                        Icons.support_agent_rounded,
-                                        color: Colors.blue,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            t['contactSupport']!,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            t['contactSupportDesc']!,
-                                            style: const TextStyle(
-                                              color: Colors.grey,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      isArabic
-                                          ? Icons.arrow_back_ios
-                                          : Icons.arrow_forward_ios,
-                                      color: Colors.grey,
-                                      size: 16,
-                                    ),
-                                  ],
+                          InkWell(
+                            onTap: () => _contactSupport(context),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              children: [
+                                _buildIconTile(
+                                  Icons.support_agent_rounded,
+                                  Colors.blue,
                                 ),
-                              );
-                            },
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t['contactSupport'] ??
+                                            'Contact Support',
+                                        style: TextStyle(
+                                          color: textColor,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        t['contactSupportDesc'] ??
+                                            'Get assistance with issues',
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  isArabic
+                                      ? Icons.arrow_back_ios
+                                      : Icons.arrow_forward_ios,
+                                  color: Colors.grey,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 10),
-                          const Divider(color: Colors.grey, thickness: 1),
-                          const SizedBox(height: 10),
-                          Builder(
-                            builder: (innerContext) {
-                              return InkWell(
-                                onTap: () => _logout(innerContext),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: Colors.redAccent.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(12),
+                          const Divider(height: 20),
+                          InkWell(
+                            onTap: () => _showChangePassword(context, t),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              children: [
+                                _buildIconTile(Icons.lock_outline, Colors.teal),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t['changePassword'] ??
+                                            'Change password',
+                                        style: TextStyle(
+                                          color: textColor,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
-                                      child: const Icon(
-                                        Icons.logout_rounded,
-                                        color: Colors.redAccent,
-                                        size: 22,
+                                      Text(
+                                        t['changePasswordDesc'] ??
+                                            'Update your password',
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 13,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            t['logout']!,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            t['logoutDesc']!,
-                                            style: const TextStyle(
-                                              color: Colors.grey,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      isArabic
-                                          ? Icons.arrow_back_ios
-                                          : Icons.arrow_forward_ios,
-                                      color: Colors.grey,
-                                      size: 16,
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              );
-                            },
+                                Icon(
+                                  isArabic
+                                      ? Icons.arrow_back_ios
+                                      : Icons.arrow_forward_ios,
+                                  color: Colors.grey,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Divider(height: 20),
+                          InkWell(
+                            onTap: () => _showDeleteAccount(context, t),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              children: [
+                                _buildIconTile(
+                                  Icons.delete_forever_outlined,
+                                  Colors.redAccent,
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t['deleteAccount'] ?? 'Delete account',
+                                        style: const TextStyle(
+                                          color: Colors.redAccent,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        t['deleteAccountDesc'] ??
+                                            'Remove your account and data',
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Divider(height: 20),
+                          InkWell(
+                            onTap: () => _logout(context),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              children: [
+                                _buildIconTile(Icons.logout, Colors.redAccent),
+                                const SizedBox(width: 16),
+                                Text(
+                                  t['logout'] ?? 'Log Out',
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -765,9 +925,238 @@ class _SettingsState extends State<SettingsScreen> {
                 ),
               ),
             ),
-            ),
+          ),
         );
       },
+    );
+  }
+
+  Widget _buildSectionTitle(String text, Color color) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: color,
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.2,
+      ),
+    );
+  }
+
+  Widget _buildCardContainer({
+    required bool isDarkMode,
+    required Color cardBackgroundColor,
+    required Widget child,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardBackgroundColor,
+        borderRadius: BorderRadius.circular(20),
+        border: isDarkMode ? null : Border.all(color: Colors.grey.shade300),
+        boxShadow: isDarkMode
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildIconTile(IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: color, size: 20),
+    );
+  }
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog({
+    required this.translations,
+    required this.profileCubit,
+    required this.isDark,
+  });
+
+  final Map<String, String> translations;
+  final ProfileCubit profileCubit;
+  final bool isDark;
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  var _showCurrent = false;
+  var _showNew = false;
+  var _saving = false;
+  String? _errorKey;
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _errorKey = null;
+    });
+    String? error;
+    try {
+      error = await widget.profileCubit.changePassword(
+        currentPassword: _currentController.text,
+        newPassword: _newController.text,
+      );
+    } catch (_) {
+      error = 'authInternalError';
+    }
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _errorKey = error;
+    });
+  }
+
+  InputDecoration _decoration(String label, bool visible, VoidCallback toggle) {
+    final isDark = widget.isDark;
+    final bodyColor = isDark ? Colors.white70 : Colors.black87;
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: bodyColor),
+      filled: true,
+      fillColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+      suffixIcon: IconButton(
+        onPressed: _saving ? null : toggle,
+        icon: Icon(
+          visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          color: bodyColor,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: isDark ? Colors.transparent : Colors.grey.shade300,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: isDark ? Colors.white : AppColors.primary,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.translations;
+    final isDark = widget.isDark;
+    final titleColor = isDark ? Colors.white : Colors.black;
+    final canSave = !_saving &&
+        _currentController.text.isNotEmpty &&
+        _newController.text.isNotEmpty;
+
+    return AlertDialog(
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
+      title: Text(
+        t['changePassword'] ?? 'Change password',
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: titleColor,
+        ),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _currentController,
+              obscureText: !_showCurrent,
+              enabled: !_saving,
+              style: TextStyle(color: titleColor),
+              onChanged: (_) => setState(() {}),
+              decoration: _decoration(
+                t['currentPassword'] ?? 'Current password',
+                _showCurrent,
+                () => setState(() => _showCurrent = !_showCurrent),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _newController,
+              obscureText: !_showNew,
+              enabled: !_saving,
+              style: TextStyle(color: titleColor),
+              onChanged: (_) => setState(() {}),
+              decoration: _decoration(
+                t['newPassword'] ?? 'New password',
+                _showNew,
+                () => setState(() => _showNew = !_showNew),
+              ),
+            ),
+            if (_errorKey != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                t[_errorKey!] ??
+                    (t['authInternalError'] ??
+                        'Something went wrong. Try again.'),
+                style: const TextStyle(color: AppColors.expense),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: Text(
+            t['cancel'] ?? 'Cancel',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: titleColor,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: canSave ? _save : null,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  t['save'] ?? 'Save',
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

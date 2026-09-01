@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/data/user_data_repository.dart';
-import 'package:flosy/data/transaction_model.dart';
 import 'home_state.dart';
+import '../../../data/transaction_model.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   HomeCubit({UserDataRepository? repository})
@@ -80,6 +80,30 @@ class HomeCubit extends Cubit<HomeState> {
     await _save(added: transaction);
   }
 
+  Future<void> updateTransaction(TransactionModel transaction) async {
+    if (_loadFuture != null) {
+      await _loadFuture;
+    }
+    _transactions = [
+      transaction,
+      ..._transactions.where((item) => item.id != transaction.id),
+    ];
+    _transactions.sort((a, b) => b.date.compareTo(a.date));
+    _recalculateTotals();
+    _emitLoaded();
+    await _save(added: transaction);
+  }
+
+  Future<void> deleteTransaction(String id) async {
+    if (_loadFuture != null) {
+      await _loadFuture;
+    }
+    _transactions = _transactions.where((item) => item.id != id).toList();
+    _recalculateTotals();
+    _emitLoaded();
+    await _save(deletedId: id);
+  }
+
   void onLoggedOut() {
     if (_currentUid == null && !_initialized && _transactions.isEmpty) {
       return;
@@ -93,6 +117,7 @@ class HomeCubit extends Cubit<HomeState> {
 
   Future<void> _save({
     TransactionModel? added,
+    String? deletedId,
     bool fullCloudSync = false,
   }) async {
     final uid = _currentUid ?? FirebaseAuth.instance.currentUser?.uid;
@@ -101,14 +126,15 @@ class HomeCubit extends Cubit<HomeState> {
     await _repository.saveLocalTransactions(uid, _transactions);
 
     try {
+      if (deletedId != null) {
+        await _repository.deleteCloudTransaction(deletedId);
+      }
       if (added != null) {
         await _repository.upsertCloudTransaction(added);
       } else if (fullCloudSync) {
         await _repository.saveCloudTransactions(_transactions);
       }
-    } catch (_) {
-      // Local copy is already saved; cloud can retry on next load.
-    }
+    } catch (_) {}
   }
 
   void _recalculateTotals() {

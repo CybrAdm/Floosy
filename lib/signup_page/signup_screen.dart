@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flosy/signup_page/cubit/signup_state.dart';
-import 'package:flosy/signup_page/cubit/signup_cubit.dart';
+import 'package:flosy/signup_page/signup_state.dart';
+import 'package:flosy/signup_page/signup_cubit.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/app_colors.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -67,8 +68,19 @@ class _SignupScreenState extends State<SignupScreen> {
           builder: (context, langState) {
             final t = appTranslations[langState.code]!;
             final isDark = context.watch<ThemeCubit>().state;
-            final linkColor = isDark ? Colors.white : Colors.black;
+
+            final backgroundColor =
+                isDark ? const Color(0xFF121212) : AppColors.background;
+            final textColor = isDark ? Colors.white : Colors.black;
+            final subTextColor = isDark ? Colors.grey : Colors.grey.shade600;
+            final fieldFillColor = isDark
+                ? const Color(0xFF2C2C2C)
+                : Colors.white;
+            final buttonBgColor = isDark ? Colors.white : AppColors.primary;
+            final buttonTextColor = isDark ? Colors.black : Colors.white;
+
             return Scaffold(
+              backgroundColor: backgroundColor,
               body: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -82,29 +94,34 @@ class _SignupScreenState extends State<SignupScreen> {
                               Navigator.of(context).pop();
                             }
                           },
-                          icon: const Icon(Icons.arrow_back, size: 32),
+                          icon: Icon(Icons.arrow_back, size: 32, color: textColor),
                         ),
                         Text(
                           t['createAccount']!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Sora',
+                            color: textColor,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           t['appTagline']!,
-                          style: const TextStyle(color: Colors.grey),
+                          style: TextStyle(color: subTextColor),
                         ),
                         const SizedBox(height: 28),
                         Text(
                           '${t['fullName']!}*',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: nameController,
+                          style: TextStyle(color: textColor, fontFamily: 'Sora'),
                           onChanged: (value) {
                             context.read<SignupCubit>().liveValidate(
                                   name: value,
@@ -114,24 +131,37 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                           decoration: InputDecoration(
                             hintText: t['enterYourName']!,
-                            prefixIcon: const Icon(Icons.person_outline),
+                            hintStyle: TextStyle(color: subTextColor),
+                            prefixIcon: Icon(Icons.person_outline, color: subTextColor),
                             filled: true,
-                            fillColor: const Color.fromARGB(39, 158, 158, 158),
-                            border: OutlineInputBorder(
+                            fillColor: fieldFillColor,
+                            enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(
+                                color: isDark ? Colors.transparent : Colors.grey.shade300,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: isDark ? Colors.white : AppColors.primary,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 18),
                         Text(
                           '${t['emailAddress']!}*',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: emailController,
                           keyboardType: TextInputType.emailAddress,
+                          style: TextStyle(color: textColor, fontFamily: 'Sora'),
                           onChanged: (value) {
                             context.read<SignupCubit>().liveValidate(
                                   name: nameController.text,
@@ -141,31 +171,43 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                           decoration: InputDecoration(
                             hintText: t['enterYourEmail']!,
-                            prefixIcon: const Icon(Icons.email_outlined),
+                            hintStyle: TextStyle(color: subTextColor),
+                            prefixIcon: Icon(Icons.email_outlined, color: subTextColor),
                             filled: true,
-                            fillColor: const Color.fromARGB(39, 158, 158, 158),
-                            border: OutlineInputBorder(
+                            fillColor: fieldFillColor,
+                            enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(
+                                color: isDark ? Colors.transparent : Colors.grey.shade300,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: isDark ? Colors.white : AppColors.primary,
+                              ),
                             ),
                           ),
                         ),
                         BlocBuilder<SignupCubit, SignupState>(
                           builder: (context, state) {
                             if (state is SignupChange && state.invalidEmail) {
-                              return Row(
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline,
-                                    color: Colors.red,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    t['invalidGmail']!,
-                                    style: const TextStyle(color: Colors.red),
-                                  ),
-                                ],
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Colors.red,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      t['invalidGmail']!,
+                                      style: const TextStyle(color: Colors.red),
+                                    ),
+                                  ],
+                                ),
                               );
                             }
                             return const SizedBox();
@@ -174,7 +216,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         const SizedBox(height: 18),
                         Text(
                           '${t['password']!}*',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         BlocBuilder<SignupCubit, SignupState>(
@@ -185,6 +230,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             return TextField(
                               controller: passwordController,
                               obscureText: obscurePassword,
+                              style: TextStyle(color: textColor, fontFamily: 'Sora'),
                               onChanged: (value) {
                                 context.read<SignupCubit>().liveValidate(
                                       name: nameController.text,
@@ -194,12 +240,14 @@ class _SignupScreenState extends State<SignupScreen> {
                               },
                               decoration: InputDecoration(
                                 hintText: t['enterYourPassword']!,
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                hintStyle: TextStyle(color: subTextColor),
+                                prefixIcon: Icon(Icons.lock_outline, color: subTextColor),
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     obscurePassword
                                         ? Icons.visibility_off_outlined
                                         : Icons.visibility_outlined,
+                                    color: subTextColor,
                                   ),
                                   onPressed: () {
                                     context
@@ -208,11 +256,18 @@ class _SignupScreenState extends State<SignupScreen> {
                                   },
                                 ),
                                 filled: true,
-                                fillColor:
-                                    const Color.fromARGB(39, 158, 158, 158),
-                                border: OutlineInputBorder(
+                                fillColor: fieldFillColor,
+                                enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
+                                  borderSide: BorderSide(
+                                    color: isDark ? Colors.transparent : Colors.grey.shade300,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: isDark ? Colors.white : AppColors.primary,
+                                  ),
                                 ),
                               ),
                             );
@@ -228,6 +283,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.red.shade50,
                                   borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.red.shade200),
                                 ),
                                 child: Row(
                                   children: [
@@ -263,7 +319,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   state.isLoading;
                               return ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black,
+                                  backgroundColor: buttonBgColor,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -272,19 +328,20 @@ class _SignupScreenState extends State<SignupScreen> {
                                     ? null
                                     : () => _submit(context),
                                 child: isLoading
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 22,
                                         height: 22,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2.5,
-                                          color: Colors.white,
+                                          color: buttonTextColor,
                                         ),
                                       )
                                     : Text(
                                         t['signUp']!,
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: buttonTextColor,
                                           fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                               );
@@ -295,7 +352,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(t['haveAccount']!),
+                            Text(
+                              t['haveAccount']!,
+                              style: TextStyle(color: subTextColor),
+                            ),
                             GestureDetector(
                               onTap: () {
                                 if (Navigator.of(context).canPop()) {
@@ -305,7 +365,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               child: Text(
                                 ' ${t['logIn']!}',
                                 style: TextStyle(
-                                  color: linkColor,
+                                  color: textColor,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

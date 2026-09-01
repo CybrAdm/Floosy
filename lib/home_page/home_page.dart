@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'cubit/home_cubit.dart';
-import 'cubit/home_state.dart';
+import 'Cubit/home_cubit.dart';
+import 'Cubit/home_state.dart';
 import 'package:flosy/home_page/balance_card.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

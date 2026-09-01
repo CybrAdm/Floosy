@@ -3,13 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/data/transaction_model.dart';
-import 'package:flosy/home_page/cubit/home_cubit.dart';
-import 'package:flosy/home_page/cubit/home_state.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
-import 'package:flosy/settings_page/cubit/settings_state.dart';
+import 'package:flosy/home_page/Cubit/home_cubit.dart';
+import 'package:flosy/home_page/Cubit/home_state.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
 import 'package:flosy/home_page/transaction_tile.dart';
-import 'cubit/transaction_cubit.dart';
-import 'cubit/transaction_state.dart';
+import 'package:flosy/empty_state.dart';
+import 'package:flosy/add_transctions/expense_category.dart';
+import 'transaction_cubit.dart';
+import 'transaction_state.dart';
 
 class TransactionsPage extends StatelessWidget {
   const TransactionsPage({super.key});
@@ -34,13 +36,16 @@ class TransactionsView extends StatelessWidget {
         final isDark = context.watch<ThemeCubit>().state;
         final currency = context.watch<CurrencyCubit>().state;
         final symbol = currency.symbol;
-        final backgroundColor =
-            isDark ? const Color(0xFF121212) : Colors.white;
+        
+        // الألوان الخاصة بالـ Light Mode و Dark Mode
+        final backgroundColor = isDark ? const Color(0xFF121212) : Colors.white;
         final textColor = isDark ? Colors.white : Colors.black;
         final cardBackgroundColor = isDark
             ? const Color(0xFF2C2C2C)
-            : const Color(0xFF1E1E1E);
-        const secondaryText = Colors.grey;
+            : Colors.white;
+        final cardTitleColor = isDark ? Colors.white : Colors.black;
+        final balanceValueColor = isDark ? Colors.white : Colors.black;
+        final secondaryText = isDark ? Colors.grey : Colors.grey.shade600;
 
         return Scaffold(
           backgroundColor: backgroundColor,
@@ -79,6 +84,40 @@ class TransactionsView extends StatelessWidget {
                           .where((e) => e.type == TransactionType.expense)
                           .toList();
                     }
+                    final query = filterState.query.trim().toLowerCase();
+                    if (query.isNotEmpty) {
+                      list = list.where((item) {
+                        final title = item.title.toLowerCase();
+                        final category = item.category.toLowerCase();
+                        final label = (t[translationKeyForCategory(
+                                  item.category,
+                                  item.type,
+                                )] ??
+                                item.category)
+                            .toLowerCase();
+                        return title.contains(query) ||
+                            category.contains(query) ||
+                            label.contains(query);
+                      }).toList();
+                    }
+                    if (filterState.category != null) {
+                      list = list
+                          .where((item) => item.category == filterState.category)
+                          .toList();
+                    }
+                    if (filterState.date != null) {
+                      final selected = filterState.date!;
+                      list = list.where((item) {
+                        return item.date.year == selected.year &&
+                            item.date.month == selected.month &&
+                            item.date.day == selected.day;
+                      }).toList();
+                    }
+
+                    final categories = homeState.transactions
+                        .map((item) => item.category)
+                        .toSet()
+                        .toList();
 
                     return SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
@@ -100,16 +139,28 @@ class TransactionsView extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: cardBackgroundColor,
                               borderRadius: BorderRadius.circular(18),
+                              border: isDark
+                                  ? null
+                                  : Border.all(color: Colors.grey.shade300),
+                              boxShadow: isDark
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.05),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   t['filterByType']!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: cardTitleColor,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -138,6 +189,99 @@ class TransactionsView extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  onChanged: (value) => context
+                                      .read<TransactionCubit>()
+                                      .setQuery(value),
+                                  style: TextStyle(color: cardTitleColor),
+                                  decoration: InputDecoration(
+                                    hintText: t['searchTransactions'] ??
+                                        'Search by name',
+                                    hintStyle: TextStyle(color: secondaryText),
+                                    prefixIcon: Icon(
+                                      Icons.search,
+                                      color: secondaryText,
+                                    ),
+                                    filled: true,
+                                    fillColor: isDark
+                                        ? const Color(0xFF1E1E1E)
+                                        : Colors.grey.shade100,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                    isDense: true,
+                                  ),
+                                ),
+                                if (categories.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      FilterChip(
+                                        label: Text(
+                                          t['allCategories'] ?? 'All',
+                                        ),
+                                        selected: filterState.category == null,
+                                        onSelected: (_) => context
+                                            .read<TransactionCubit>()
+                                            .setCategory(null),
+                                      ),
+                                      ...categories.map(
+                                        (name) => FilterChip(
+                                          label: Text(name),
+                                          selected:
+                                              filterState.category == name,
+                                          onSelected: (_) => context
+                                              .read<TransactionCubit>()
+                                              .setCategory(
+                                                filterState.category == name
+                                                    ? null
+                                                    : name,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: () async {
+                                      if (filterState.date != null) {
+                                        context
+                                            .read<TransactionCubit>()
+                                            .setDate(null);
+                                        return;
+                                      }
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: DateTime.now(),
+                                        firstDate: DateTime(2000),
+                                        lastDate: DateTime(2100),
+                                      );
+                                      if (picked != null && context.mounted) {
+                                        context
+                                            .read<TransactionCubit>()
+                                            .setDate(picked);
+                                      }
+                                    },
+                                    icon: Icon(
+                                      filterState.date == null
+                                          ? Icons.calendar_today
+                                          : Icons.close,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      filterState.date == null
+                                          ? (t['filterByDate'] ?? 'Date')
+                                          : '${filterState.date!.day}/${filterState.date!.month}/${filterState.date!.year}',
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -148,6 +292,18 @@ class TransactionsView extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: cardBackgroundColor,
                               borderRadius: BorderRadius.circular(18),
+                              border: isDark
+                                  ? null
+                                  : Border.all(color: Colors.grey.shade300),
+                              boxShadow: isDark
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.05),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -156,19 +312,19 @@ class TransactionsView extends StatelessWidget {
                                   t['income']!,
                                   '+${homeState.totalIncome.toStringAsFixed(0)} $symbol',
                                   AppColors.income,
-                                  Colors.grey,
+                                  secondaryText,
                                 ),
                                 _summaryColumn(
                                   t['expense']!,
                                   '-${homeState.totalExpense.toStringAsFixed(0)} $symbol',
                                   AppColors.expense,
-                                  Colors.grey,
+                                  secondaryText,
                                 ),
                                 _summaryColumn(
                                   t['balance']!,
                                   '${homeState.balance.toStringAsFixed(0)} $symbol',
-                                  Colors.white,
-                                  Colors.grey,
+                                  balanceValueColor,
+                                  secondaryText,
                                 ),
                               ],
                             ),
@@ -179,19 +335,21 @@ class TransactionsView extends StatelessWidget {
                             style: TextStyle(
                               color: textColor,
                               fontSize: 15,
-                              fontWeight: FontWeight.bold
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 12),
                           if (list.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: Center(
-                                child: Text(
-                                  t['noTransactions']!,
-                                  style: TextStyle(color: secondaryText),
-                                ),
-                              ),
+                            EmptyState(
+                              icon: homeState.transactions.isEmpty
+                                  ? Icons.receipt_long_outlined
+                                  : Icons.search_off,
+                              title: homeState.transactions.isEmpty
+                                  ? t['emptyTitle']!
+                                  : t['noMatchSearch']!,
+                              subtitle: homeState.transactions.isEmpty
+                                  ? t['emptySubtitle']!
+                                  : t['noMatchSearchHint']!,
                             )
                           else
                             ...list.map(
@@ -248,6 +406,18 @@ class TransactionsView extends StatelessWidget {
   ) {
     final selected = buttonFilter == currentFilter;
 
+    // ألوان الزر بناءً على الـ Theme والـ State
+    final Color buttonBgColor;
+    final Color buttonTextColor;
+
+    if (isDark) {
+      buttonBgColor = selected ? Colors.white : const Color(0xFF1E1E1E);
+      buttonTextColor = selected ? Colors.black : Colors.white;
+    } else {
+      buttonBgColor = selected ? Colors.black : Colors.grey.shade200;
+      buttonTextColor = selected ? Colors.white : Colors.black;
+    }
+
     return Expanded(
       child: GestureDetector(
         onTap: () {
@@ -263,13 +433,9 @@ class TransactionsView extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected
-                ? Colors.white
-                : (isDark
-                    ? const Color(0xFF1E1E1E)
-                    : const Color(0xFF2C2C2C)),
+            color: buttonBgColor,
             borderRadius: BorderRadius.circular(10),
-            border: selected
+            border: selected && isDark
                 ? Border.all(color: const Color(0xffdddddd))
                 : null,
           ),
@@ -278,7 +444,7 @@ class TransactionsView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: selected ? Colors.black : Colors.white,
+              color: buttonTextColor,
             ),
           ),
         ),
@@ -286,4 +452,3 @@ class TransactionsView extends StatelessWidget {
     );
   }
 }
-

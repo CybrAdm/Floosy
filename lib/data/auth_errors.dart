@@ -38,6 +38,9 @@ String authErrorKey(Object error) {
   if (_has(blob, ['network-request-failed', 'network_request_failed'])) {
     return 'authNetworkError';
   }
+  if (_has(blob, ['requires-recent-login', 'requires_recent_login'])) {
+    return 'authTimeout';
+  }
   if (_has(blob, ['user-disabled', 'user_disabled'])) {
     return 'authUserDisabled';
   }

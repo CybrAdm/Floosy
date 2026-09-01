@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,6 +89,28 @@ class UserDataRepository {
     await col.doc(transaction.id).set(transaction.toJson());
   }
 
+  Future<void> deleteCloudTransaction(String id) async {
+    final col = _transactionsCol();
+    if (col == null) return;
+    await col.doc(id).delete();
+  }
+
+  Future<void> deleteAllUserData() async {
+    final uid = _uid;
+    final doc = _userDoc();
+    final col = _transactionsCol();
+    if (uid == null || doc == null) return;
+    if (col != null) {
+      final snapshot = await col.get();
+      final batch = FirebaseFirestore.instance.batch();
+      for (final item in snapshot.docs) {
+        batch.delete(item.reference);
+      }
+      await batch.commit();
+    }
+    await doc.delete();
+  }
+
   List<TransactionModel> mergeTransactions(
     List<TransactionModel> first,
     List<TransactionModel> second,
@@ -171,5 +194,49 @@ class UserDataRepository {
     final doc = _userDoc();
     if (doc == null) return;
     await doc.set({'profileName': name}, SetOptions(merge: true));
+  }
+
+  String _profileImageKey(String uid) => 'profile_image_b64_$uid';
+
+  Future<Uint8List?> loadLocalProfileImage(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_profileImageKey(uid)) ??
+        prefs.getString('profile_image_b64');
+    if (saved != null && saved.isNotEmpty) {
+      try {
+        final bytes = base64Decode(saved);
+        if (bytes.isNotEmpty) return bytes;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<void> saveLocalProfileImage(String uid, Uint8List bytes) async {
+    if (bytes.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profileImageKey(uid), base64Encode(bytes));
+  }
+
+  Future<Uint8List?> fetchCloudProfileImage() async {
+    final doc = _userDoc();
+    if (doc == null) return null;
+    final snapshot = await doc.get();
+    if (!snapshot.exists) return null;
+    final raw = snapshot.data()?['profileImageB64'] as String?;
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final bytes = base64Decode(raw);
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveCloudProfileImage(Uint8List bytes) async {
+    final doc = _userDoc();
+    if (doc == null || bytes.isEmpty) return;
+    await doc.set({
+      'profileImageB64': base64Encode(bytes),
+    }, SetOptions(merge: true));
   }
 }

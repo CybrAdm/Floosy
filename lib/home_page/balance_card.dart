@@ -1,9 +1,12 @@
-import 'package:flosy/home_page/cubit/home_state.dart';
+import 'package:flosy/home_page/Cubit/home_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/home_page/transaction_tile.dart';
-import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/state.dart';
 import 'package:flosy/data/translations.dart';
+import 'package:flosy/empty_state.dart';
+import 'package:flosy/budget_progress.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeContent extends StatelessWidget {
@@ -11,6 +14,7 @@ class HomeContent extends StatelessWidget {
   final bool isDark;
   final Color textColor;
   final Color secondaryText;
+
   const HomeContent({
     super.key,
     required this.state,
@@ -38,11 +42,18 @@ class HomeContent extends StatelessWidget {
         context.select((CurrencyCubit cubit) => cubit.state.symbol);
     final t = appTranslations[
         context.select((LanguageCubit cubit) => cubit.state.code)]!;
+
+    // ألوان كرت الرصيد حسب الـ Theme
+    final cardBgColor = isDark ? null : Colors.white;
+    final cardTextColor = isDark ? AppColors.textPrimaryDark : Colors.black;
+    final cardSubTextColor = isDark ? AppColors.textPrimaryDark : Colors.grey.shade600;
+    final cardBorderColor = isDark ? AppColors.border : Colors.grey.shade300;
+
     return ListView(
-      physics: BouncingScrollPhysics(),
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(20),
-        children: [
-         Row(
+      children: [
+        Row(
           children: [
             Icon(
               Icons.waving_hand,
@@ -63,51 +74,48 @@ class HomeContent extends StatelessWidget {
             ),
           ],
         ),
-
-         SizedBox(height: 25),
- 
+        const SizedBox(height: 25),
         Container(
-          padding:  EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
+            color: cardBgColor,
+            gradient: isDark ? AppColors.primaryGradient : null,
+            borderRadius: BorderRadius.circular(18),
+            border: isDark ? null : Border.all(color: Colors.grey.shade300),
             boxShadow: [
               BoxShadow(
-            color: Colors.black,
-            blurRadius: 4,
-            offset:  Offset(0, 2),
-          ),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : Colors.black.withValues(alpha: 0.05),
+                blurRadius: isDark ? 4 : 10,
+                offset: const Offset(0, 4),
+              ),
             ],
-            gradient: AppColors.primaryGradient,
-            
-            borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-               Text(
+              Text(
                 t['currentbalance']!,
-                style: TextStyle(fontSize: 20, color: AppColors.textPrimaryDark),
+                style: TextStyle(fontSize: 20, color: cardSubTextColor),
               ),
-
-               SizedBox(height: 4),
-
+              const SizedBox(height: 4),
               Text(
                 '${state.balance.toStringAsFixed(0)} $symbol',
-                style:  TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimaryDark,
+                  color: cardTextColor,
                 ),
               ),
-
-              SizedBox(height: 16),
-
+              const SizedBox(height: 16),
               Container(
                 decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: AppColors.border, width: 0.5),
+                    top: BorderSide(color: cardBorderColor, width: 0.5),
                   ),
                 ),
-                padding: EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -116,14 +124,12 @@ class HomeContent extends StatelessWidget {
                       children: [
                         Text(
                           t['income']!,
-                          style: TextStyle(fontSize: 10, color: AppColors.textPrimaryDark),
+                          style: TextStyle(fontSize: 10, color: cardSubTextColor),
                         ),
-
-                        SizedBox(height: 2),
-
+                        const SizedBox(height: 2),
                         Text(
                           '+${state.totalIncome.toStringAsFixed(0)}',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: AppColors.income,
@@ -131,20 +137,17 @@ class HomeContent extends StatelessWidget {
                         ),
                       ],
                     ),
- 
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
                           t['expense']!,
-                          style: TextStyle(fontSize: 10, color: AppColors.textPrimaryDark),
+                          style: TextStyle(fontSize: 10, color: cardSubTextColor),
                         ),
-
-                         SizedBox(height: 2),
-
+                        const SizedBox(height: 2),
                         Text(
                           '-${state.totalExpense.toStringAsFixed(0)}',
-                          style:  TextStyle(
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: AppColors.expense,
@@ -158,32 +161,42 @@ class HomeContent extends StatelessWidget {
             ],
           ),
         ),
- 
-         SizedBox(height: 20),
- 
-         Text(
+        const SizedBox(height: 20),
+        BlocBuilder<BudgetCubit, BudgetState>(
+          builder: (context, budget) {
+            return BudgetProgressCard(
+              spent: budget.spent,
+              limit: budget.budgetLimit,
+              symbol: symbol,
+              title: t['budget'] ?? 'Budget',
+              usedLabel: t['budgetUsed'] ??
+                  '{spent} {symbol} of {limit} {symbol}',
+              isDark: isDark,
+            );
+          },
+        ),
+        Text(
           t['lasttransactions']!,
           style: TextStyle(
-              fontSize: 15, fontWeight: FontWeight.bold, color: textColor),
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
         ),
-
-         SizedBox(height: 10),
- 
+        const SizedBox(height: 10),
         if (state.transactions.isEmpty)
-           Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: Text(t['noTransactions']!,
-                  style: TextStyle(color: secondaryText)),
-            ),
+          EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: t['emptyTitle']!,
+            subtitle: t['emptySubtitle']!,
           )
         else
           ...state.transactions.take(5).map(
-            (tx) => TransactionCard(
-              tx: tx,
-              symbol: symbol,
-            ),
-          ),
+                (tx) => TransactionCard(
+                  tx: tx,
+                  symbol: symbol,
+                ),
+              ),
       ],
     );
   }
