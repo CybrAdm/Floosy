@@ -2,8 +2,8 @@ import 'package:flosy/home_page/Cubit/home_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/home_page/transaction_tile.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/empty_state.dart';
 import 'package:flosy/budget_progress.dart';
@@ -38,15 +38,18 @@ class HomeContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final fullName = context.select((ProfileCubit cubit) => cubit.state.name);
     final welcomeName = _firstTwoNames(fullName);
-    final symbol =
-        context.select((CurrencyCubit cubit) => cubit.state.symbol);
-    final t = appTranslations[
-        context.select((LanguageCubit cubit) => cubit.state.code)]!;
+    final symbol = context.select((CurrencyCubit cubit) => cubit.state.symbol);
+    final t =
+        appTranslations[context.select(
+          (LanguageCubit cubit) => cubit.state.code,
+        )]!;
 
     // ألوان كرت الرصيد حسب الـ Theme
     final cardBgColor = isDark ? null : Colors.white;
     final cardTextColor = isDark ? AppColors.textPrimaryDark : Colors.black;
-    final cardSubTextColor = isDark ? AppColors.textPrimaryDark : Colors.grey.shade600;
+    final cardSubTextColor = isDark
+        ? AppColors.textPrimaryDark
+        : Colors.grey.shade600;
     final cardBorderColor = isDark ? AppColors.border : Colors.grey.shade300;
 
     return ListView(
@@ -124,7 +127,10 @@ class HomeContent extends StatelessWidget {
                       children: [
                         Text(
                           t['income']!,
-                          style: TextStyle(fontSize: 10, color: cardSubTextColor),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: cardSubTextColor,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -142,7 +148,10 @@ class HomeContent extends StatelessWidget {
                       children: [
                         Text(
                           t['expense']!,
-                          style: TextStyle(fontSize: 10, color: cardSubTextColor),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: cardSubTextColor,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -169,8 +178,8 @@ class HomeContent extends StatelessWidget {
               limit: budget.budgetLimit,
               symbol: symbol,
               title: t['budget'] ?? 'Budget',
-              usedLabel: t['budgetUsed'] ??
-                  '{spent} {symbol} of {limit} {symbol}',
+              usedLabel:
+                  t['budgetUsed'] ?? '{spent} {symbol} of {limit} {symbol}',
               isDark: isDark,
             );
           },
@@ -191,12 +200,9 @@ class HomeContent extends StatelessWidget {
             subtitle: t['emptySubtitle']!,
           )
         else
-          ...state.transactions.take(5).map(
-                (tx) => TransactionCard(
-                  tx: tx,
-                  symbol: symbol,
-                ),
-              ),
+          ...state.transactions
+              .take(5)
+              .map((tx) => TransactionCard(tx: tx, symbol: symbol)),
       ],
     );
   }

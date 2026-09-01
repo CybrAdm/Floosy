@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'cubit.dart';
-import 'state.dart';
+import 'cubit/settings_cubit.dart';
+import 'cubit/settings_state.dart';
 import '../data/translations.dart';
 import '../auth_gate.dart';
 import '../app_colors.dart';
@@ -55,9 +55,7 @@ class _SettingsState extends State<SettingsScreen> {
     );
     if (changed != true || !mounted) return;
     ScaffoldMessenger.of(this.context).showSnackBar(
-      SnackBar(
-        content: Text(t['passwordChanged'] ?? 'Password updated'),
-      ),
+      SnackBar(content: Text(t['passwordChanged'] ?? 'Password updated')),
     );
   }
 
@@ -78,8 +76,7 @@ class _SettingsState extends State<SettingsScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor:
-                  isDark ? const Color(0xFF1E1E1E) : Colors.white,
+              backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
@@ -112,8 +109,8 @@ class _SettingsState extends State<SettingsScreen> {
                         onPressed: deleting
                             ? null
                             : () => setDialogState(
-                                  () => obscurePassword = !obscurePassword,
-                                ),
+                                () => obscurePassword = !obscurePassword,
+                              ),
                         icon: Icon(
                           obscurePassword
                               ? Icons.visibility_off_outlined
@@ -141,8 +138,9 @@ class _SettingsState extends State<SettingsScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed:
-                      deleting ? null : () => Navigator.pop(dialogContext),
+                  onPressed: deleting
+                      ? null
+                      : () => Navigator.pop(dialogContext),
                   child: Text(
                     t['cancel'] ?? 'Cancel',
                     style: TextStyle(
@@ -156,12 +154,9 @@ class _SettingsState extends State<SettingsScreen> {
                       ? null
                       : () async {
                           setDialogState(() => deleting = true);
-                          final error = await this
-                              .context
+                          final error = await this.context
                               .read<ProfileCubit>()
-                              .deleteAccount(
-                                password: passwordController.text,
-                              );
+                              .deleteAccount(password: passwordController.text);
                           if (!dialogContext.mounted) return;
                           if (error == null) {
                             if (!mounted) return;
@@ -508,7 +503,9 @@ class _SettingsState extends State<SettingsScreen> {
                                       radius: 45,
                                       backgroundColor: Colors.cyan,
                                       backgroundImage: profileState.hasPhoto
-                                          ? MemoryImage(profileState.imageBytes!)
+                                          ? MemoryImage(
+                                              profileState.imageBytes!,
+                                            )
                                           : null,
                                       child: profileState.hasPhoto
                                           ? null
@@ -1071,21 +1068,17 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     final t = widget.translations;
     final isDark = widget.isDark;
     final titleColor = isDark ? Colors.white : Colors.black;
-    final canSave = !_saving &&
+    final canSave =
+        !_saving &&
         _currentController.text.isNotEmpty &&
         _newController.text.isNotEmpty;
 
     return AlertDialog(
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Text(
         t['changePassword'] ?? 'Change password',
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: titleColor,
-        ),
+        style: TextStyle(fontWeight: FontWeight.w700, color: titleColor),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -1134,10 +1127,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
           onPressed: _saving ? null : () => Navigator.pop(context, false),
           child: Text(
             t['cancel'] ?? 'Cancel',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: titleColor,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w600, color: titleColor),
           ),
         ),
         TextButton(

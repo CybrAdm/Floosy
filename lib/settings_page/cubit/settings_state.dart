@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 abstract class CurrencyState{
   final String symbol;
   final String code;
@@ -51,14 +53,16 @@ class BudgetExceeded extends BudgetState {
 }
 class ProfileState {
   final String name;
-  final String? imagePath;
+  final Uint8List? imageBytes;
 
-  const ProfileState({required this.name, this.imagePath});
+  const ProfileState({required this.name, this.imageBytes});
 
-  ProfileState copyWith({String? name, String? imagePath}) {
+  bool get hasPhoto => imageBytes != null && imageBytes!.isNotEmpty;
+
+  ProfileState copyWith({String? name, Uint8List? imageBytes}) {
     return ProfileState(
       name: name ?? this.name,
-      imagePath: imagePath ?? this.imagePath,
+      imageBytes: imageBytes ?? this.imageBytes,
     );
   }
 }

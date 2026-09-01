@@ -5,8 +5,8 @@ import 'Cubit/home_state.dart';
 import 'package:flosy/home_page/balance_card.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -14,12 +14,15 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeCubit>().state;
-    final backgroundColor =
-        isDark ? AppColors.backgroundDark : AppColors.background;
-    final textColor =
-        isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
-    final secondaryText =
-        isDark ? AppColors.textSecondaryDark : AppColors.textSecondary;
+    final backgroundColor = isDark
+        ? AppColors.backgroundDark
+        : AppColors.background;
+    final textColor = isDark
+        ? AppColors.textPrimaryDark
+        : AppColors.textPrimary;
+    final secondaryText = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondary;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -43,8 +46,11 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.error_outline,
-                              color: Colors.red, size: 48),
+                          const Icon(
+                            Icons.error_outline,
+                            color: Colors.red,
+                            size: 48,
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             t['loadError']!,

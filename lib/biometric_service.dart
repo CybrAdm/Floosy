@@ -31,4 +31,11 @@ class BiometricService {
       return false;
     }
   }
+
+  Future<void> clearCredentials() async {}
+
+  Future<void> saveCredentials({
+    required String email,
+    required String password,
+  }) async {}
 }

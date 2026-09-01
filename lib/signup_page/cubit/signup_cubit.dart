@@ -15,12 +15,14 @@ class SignupCubit extends Cubit<SignupState> {
   SignupCubit() : super(SignupInitial());
 
   void _emitChange() {
-    emit(SignupChange(
-      obscurePassword: obscurePassword,
-      emptyFeilds: emptyFeilds,
-      invalidEmail: invalidEmail,
-      isLoading: isLoading,
-    ));
+    emit(
+      SignupChange(
+        obscurePassword: obscurePassword,
+        emptyFeilds: emptyFeilds,
+        invalidEmail: invalidEmail,
+        isLoading: isLoading,
+      ),
+    );
   }
 
   void changeVisibility() {
@@ -79,11 +81,11 @@ class SignupCubit extends Cubit<SignupState> {
     _emitChange();
 
     try {
-      final credential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password.trim(),
-      );
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+            email: email.trim(),
+            password: password.trim(),
+          );
 
       await credential.user?.updateDisplayName(name.trim());
       await LocalStorageService.setLoggedIn(true);

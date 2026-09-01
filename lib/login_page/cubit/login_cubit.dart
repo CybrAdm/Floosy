@@ -75,6 +75,7 @@ class LoginCubit extends Cubit<LoginState> {
         password: password.trim(),
       );
 
+      // حفظ حالة الدخول محلياً لتفعيل البصمة
       await LocalStorageService.setLoggedIn(true);
 
       isLoading = false;

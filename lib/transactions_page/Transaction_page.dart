@@ -5,13 +5,13 @@ import 'package:flosy/data/translations.dart';
 import 'package:flosy/data/transaction_model.dart';
 import 'package:flosy/home_page/Cubit/home_cubit.dart';
 import 'package:flosy/home_page/Cubit/home_state.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 import 'package:flosy/home_page/transaction_tile.dart';
 import 'package:flosy/empty_state.dart';
 import 'package:flosy/add_transctions/expense_category.dart';
-import 'transaction_cubit.dart';
-import 'transaction_state.dart';
+import 'cubit/transaction_cubit.dart';
+import 'cubit/transaction_state.dart';
 
 class TransactionsPage extends StatelessWidget {
   const TransactionsPage({super.key});
@@ -36,7 +36,7 @@ class TransactionsView extends StatelessWidget {
         final isDark = context.watch<ThemeCubit>().state;
         final currency = context.watch<CurrencyCubit>().state;
         final symbol = currency.symbol;
-        
+
         // الألوان الخاصة بالـ Light Mode و Dark Mode
         final backgroundColor = isDark ? const Color(0xFF121212) : Colors.white;
         final textColor = isDark ? Colors.white : Colors.black;
@@ -89,12 +89,13 @@ class TransactionsView extends StatelessWidget {
                       list = list.where((item) {
                         final title = item.title.toLowerCase();
                         final category = item.category.toLowerCase();
-                        final label = (t[translationKeyForCategory(
-                                  item.category,
-                                  item.type,
-                                )] ??
-                                item.category)
-                            .toLowerCase();
+                        final label =
+                            (t[translationKeyForCategory(
+                                      item.category,
+                                      item.type,
+                                    )] ??
+                                    item.category)
+                                .toLowerCase();
                         return title.contains(query) ||
                             category.contains(query) ||
                             label.contains(query);
@@ -102,7 +103,9 @@ class TransactionsView extends StatelessWidget {
                     }
                     if (filterState.category != null) {
                       list = list
-                          .where((item) => item.category == filterState.category)
+                          .where(
+                            (item) => item.category == filterState.category,
+                          )
                           .toList();
                     }
                     if (filterState.date != null) {
@@ -146,7 +149,9 @@ class TransactionsView extends StatelessWidget {
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.05,
+                                        ),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4),
                                       ),
@@ -196,7 +201,8 @@ class TransactionsView extends StatelessWidget {
                                       .setQuery(value),
                                   style: TextStyle(color: cardTitleColor),
                                   decoration: InputDecoration(
-                                    hintText: t['searchTransactions'] ??
+                                    hintText:
+                                        t['searchTransactions'] ??
                                         'Search by name',
                                     hintStyle: TextStyle(color: secondaryText),
                                     prefixIcon: Icon(
@@ -299,7 +305,9 @@ class TransactionsView extends StatelessWidget {
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.05,
+                                        ),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4),
                                       ),
@@ -353,10 +361,7 @@ class TransactionsView extends StatelessWidget {
                             )
                           else
                             ...list.map(
-                              (tx) => TransactionCard(
-                                tx: tx,
-                                symbol: symbol,
-                              ),
+                              (tx) => TransactionCard(tx: tx, symbol: symbol),
                             ),
                         ],
                       ),
@@ -380,10 +385,7 @@ class TransactionsView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(color: labelColor, fontSize: 12),
-        ),
+        Text(label, style: TextStyle(color: labelColor, fontSize: 12)),
         const SizedBox(height: 4),
         Text(
           value,

@@ -5,16 +5,14 @@ import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/data/transaction_model.dart';
 import 'package:flosy/home_page/Cubit/home_cubit.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 
 Future<void> openTransactionEditor(
   BuildContext context, {
   TransactionModel? existing,
 }) async {
   final created = await Navigator.of(context).push<TransactionModel?>(
-    MaterialPageRoute(
-      builder: (_) => AddExpenseScreen(existing: existing),
-    ),
+    MaterialPageRoute(builder: (_) => AddExpenseScreen(existing: existing)),
   );
   if (!context.mounted || created == null || existing != null) return;
   _showUndoSnackBar(
@@ -23,9 +21,9 @@ Future<void> openTransactionEditor(
     onUndo: () {
       context.read<HomeCubit>().deleteTransaction(created.id);
       context.read<BudgetCubit>().applyTransactionChange(
-            before: created,
-            after: null,
-          );
+        before: created,
+        after: null,
+      );
     },
   );
 }
@@ -69,9 +67,9 @@ Future<void> confirmDeleteTransaction(
     onUndo: () {
       context.read<HomeCubit>().addTransaction(tx);
       context.read<BudgetCubit>().applyTransactionChange(
-            before: null,
-            after: tx,
-          );
+        before: null,
+        after: tx,
+      );
     },
   );
 }

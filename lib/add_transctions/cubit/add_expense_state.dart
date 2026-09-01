@@ -9,8 +9,10 @@ class AddExpenseState {
   final String title;
   final DateTime date;
   final int? selectedCategoryIndex;
+  final String? editingId;
   final AddExpenseStatus status;
   final String? errorMessage;
+  final TransactionModel? savedTransaction;
 
   const AddExpenseState({
     this.type = TransactionType.expense,
@@ -18,13 +20,13 @@ class AddExpenseState {
     this.title = '',
     required this.date,
     this.selectedCategoryIndex,
+    this.editingId,
     this.status = AddExpenseStatus.initial,
     this.errorMessage,
+    this.savedTransaction,
   });
 
-  factory AddExpenseState.initial() => AddExpenseState(
-        date: DateTime.now(),
-      );
+  factory AddExpenseState.initial() => AddExpenseState(date: DateTime.now());
 
   List<TransactionCategory> get categories => categoriesFor(type);
 
@@ -35,16 +37,20 @@ class AddExpenseState {
       selectedCategoryIndex! >= 0 &&
       selectedCategoryIndex! < categories.length;
 
+  bool get isEditing => editingId != null;
+
   AddExpenseState copyWith({
     TransactionType? type,
     double? amount,
     String? title,
     DateTime? date,
     int? selectedCategoryIndex,
+    String? editingId,
     bool clearCategory = false,
     AddExpenseStatus? status,
     String? errorMessage,
     bool clearError = false,
+    TransactionModel? savedTransaction,
   }) {
     return AddExpenseState(
       type: type ?? this.type,
@@ -54,8 +60,10 @@ class AddExpenseState {
       selectedCategoryIndex: clearCategory
           ? null
           : (selectedCategoryIndex ?? this.selectedCategoryIndex),
+      editingId: editingId ?? this.editingId,
       status: status ?? this.status,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      savedTransaction: savedTransaction ?? this.savedTransaction,
     );
   }
 }

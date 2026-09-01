@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flosy/login_page/login_screen.dart';
 import 'package:flosy/home_page/nav_bar.dart';
 import 'package:flosy/home_page/Cubit/home_cubit.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 import 'package:flosy/biometric_service.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/app_colors.dart';
@@ -88,9 +88,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (_user != null) {

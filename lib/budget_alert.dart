@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 
 Future<void> showBudgetAlert(BuildContext context, BudgetState state) async {
   if (state is! BudgetWarning && state is! BudgetExceeded) return;
@@ -21,15 +21,15 @@ Future<void> showBudgetAlert(BuildContext context, BudgetState state) async {
   final title = overLimit
       ? t['budgetOverTitle']!
       : reached
-          ? t['budgetReachedTitle']!
-          : t['budgetNearTitle']!;
+      ? t['budgetReachedTitle']!
+      : t['budgetNearTitle']!;
   final body = overLimit
       ? t['budgetOverBody']!
       : reached
-          ? t['budgetReachedBody']!
-          : t['budgetNearBody']!
-              .replaceAll('{percent}', '$percent')
-              .replaceAll('{left}', '${left.toStringAsFixed(0)} $symbol');
+      ? t['budgetReachedBody']!
+      : t['budgetNearBody']!
+            .replaceAll('{percent}', '$percent')
+            .replaceAll('{left}', '${left.toStringAsFixed(0)} $symbol');
 
   await showDialog<void>(
     context: context,

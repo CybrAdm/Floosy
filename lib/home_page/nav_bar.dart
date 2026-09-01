@@ -4,8 +4,8 @@ import 'package:flosy/home_page/home_page.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/settings_page/main.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 import 'package:flosy/transactions_page/transaction_page.dart';
 import 'package:flosy/reports_page/reports_screen.dart';
 import 'package:flosy/transaction_actions.dart';
@@ -24,7 +24,7 @@ class _NavBarState extends State<NavBar> {
     const HomeScreen(),
     const TransactionsPage(),
     const ReportsScreen(),
-    const SettingsScreen()
+    const SettingsScreen(),
   ];
 
   Widget _navItem({
@@ -44,24 +44,24 @@ class _NavBarState extends State<NavBar> {
         child: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(selected ? activeIcon : icon, color: color, size: 22),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                color: color,
-                height: 1.1,
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(selected ? activeIcon : icon, color: color, size: 22),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  color: color,
+                  height: 1.1,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -73,16 +73,14 @@ class _NavBarState extends State<NavBar> {
       builder: (context, langState) {
         final t = appTranslations[langState.code]!;
         final isDark = context.watch<ThemeCubit>().state;
-        final backgroundColor =
-            isDark ? AppColors.backgroundDark : AppColors.background;
+        final backgroundColor = isDark
+            ? AppColors.backgroundDark
+            : AppColors.background;
         final navColor = isDark ? AppColors.cardDark : AppColors.card;
 
         return Scaffold(
           backgroundColor: backgroundColor,
-          body: IndexedStack(
-            index: _selectedIndex,
-            children: _screens,
-          ),
+          body: IndexedStack(index: _selectedIndex, children: _screens),
           floatingActionButton: SizedBox(
             width: 72,
             height: 72,

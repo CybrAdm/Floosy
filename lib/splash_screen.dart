@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flosy/auth_gate.dart';
 import 'package:flosy/data/translations.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -39,15 +39,13 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _controller,
       curve: const Interval(0.35, 0.85, curve: Curves.easeOut),
     );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.25),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.35, 0.9, curve: Curves.easeOutCubic),
-      ),
-    );
+    _textSlide = Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.35, 0.9, curve: Curves.easeOutCubic),
+          ),
+        );
     _controller.forward();
     _navigateNext();
   }
@@ -56,10 +54,9 @@ class _SplashScreenState extends State<SplashScreen>
     final minSplash = Future<void>.delayed(const Duration(milliseconds: 2200));
     if (kIsWeb && FirebaseAuth.instance.currentUser == null) {
       try {
-        await FirebaseAuth.instance
-            .authStateChanges()
-            .first
-            .timeout(const Duration(seconds: 3));
+        await FirebaseAuth.instance.authStateChanges().first.timeout(
+          const Duration(seconds: 3),
+        );
       } catch (_) {}
     }
     await minSplash;
@@ -90,7 +87,10 @@ class _SplashScreenState extends State<SplashScreen>
                 FadeTransition(
                   opacity: _logoFade,
                   child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.7, end: 1).animate(_logoScale),
+                    scale: Tween<double>(
+                      begin: 0.7,
+                      end: 1,
+                    ).animate(_logoScale),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(28),
                       child: Image.asset(
@@ -121,8 +121,10 @@ class _SplashScreenState extends State<SplashScreen>
                 FadeTransition(
                   opacity: _textFade,
                   child: Text(
-                    appTranslations[context.read<LanguageCubit>().state.code]
-                            ?['appTagline'] ??
+                    appTranslations[context
+                            .read<LanguageCubit>()
+                            .state
+                            .code]?['appTagline'] ??
                         'Best Way to Manage Your Finances',
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),

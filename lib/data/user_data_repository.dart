@@ -73,7 +73,9 @@ class UserDataRepository {
     }).toList();
   }
 
-  Future<void> saveCloudTransactions(List<TransactionModel> transactions) async {
+  Future<void> saveCloudTransactions(
+    List<TransactionModel> transactions,
+  ) async {
     final col = _transactionsCol();
     if (col == null || transactions.isEmpty) return;
     final batch = FirebaseFirestore.instance.batch();
@@ -129,10 +131,12 @@ class UserDataRepository {
 
   Future<({double limit, double spent})> loadLocalBudget(String uid) async {
     final prefs = await SharedPreferences.getInstance();
-    final limit = prefs.getDouble(_budgetLimitKey(uid)) ??
+    final limit =
+        prefs.getDouble(_budgetLimitKey(uid)) ??
         prefs.getDouble(_legacyBudgetLimitKey) ??
         0;
-    final spent = prefs.getDouble(_budgetSpentKey(uid)) ??
+    final spent =
+        prefs.getDouble(_budgetSpentKey(uid)) ??
         prefs.getDouble(_legacyBudgetSpentKey) ??
         0;
     return (limit: limit, spent: spent);
@@ -200,7 +204,8 @@ class UserDataRepository {
 
   Future<Uint8List?> loadLocalProfileImage(String uid) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_profileImageKey(uid)) ??
+    final saved =
+        prefs.getString(_profileImageKey(uid)) ??
         prefs.getString('profile_image_b64');
     if (saved != null && saved.isNotEmpty) {
       try {
@@ -239,4 +244,6 @@ class UserDataRepository {
       'profileImageB64': base64Encode(bytes),
     }, SetOptions(merge: true));
   }
+
+  Future<void> clearLocalUserData(String uid) async {}
 }

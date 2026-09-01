@@ -4,26 +4,23 @@ import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/data/transaction_model.dart';
 import 'package:flosy/add_transctions/expense_category.dart';
-import 'package:flosy/settings_page/cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
 import 'package:flosy/transaction_actions.dart';
 
 class TransactionCard extends StatelessWidget {
   final TransactionModel tx;
   final String symbol;
 
-  const TransactionCard({
-    super.key,
-    required this.tx,
-    required this.symbol,
-  });
+  const TransactionCard({super.key, required this.tx, required this.symbol});
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = context.watch<ThemeCubit>().state;
     final t = appTranslations[context.watch<LanguageCubit>().state.code]!;
 
-    final cardBackgroundColor =
-        isDarkMode ? const Color(0xFF2C2C2C) : Colors.white;
+    final cardBackgroundColor = isDarkMode
+        ? const Color(0xFF2C2C2C)
+        : Colors.white;
     final textColor = isDarkMode ? Colors.white : Colors.black;
     final secondaryTextColor = isDarkMode ? Colors.grey : Colors.grey.shade600;
 
@@ -101,18 +98,12 @@ class TransactionCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       categoryLabel,
-                      style: TextStyle(
-                        color: secondaryTextColor,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: secondaryTextColor, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       date,
-                      style: TextStyle(
-                        color: secondaryTextColor,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: secondaryTextColor, fontSize: 12),
                     ),
                   ],
                 ),
@@ -127,10 +118,7 @@ class TransactionCard extends StatelessWidget {
               ),
               PopupMenuButton<String>(
                 padding: EdgeInsets.zero,
-                icon: Icon(
-                  Icons.more_vert,
-                  color: secondaryTextColor,
-                ),
+                icon: Icon(Icons.more_vert, color: secondaryTextColor),
                 onSelected: (value) {
                   if (value == 'edit') {
                     openTransactionEditor(context, existing: tx);

@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flosy/app_colors.dart';
 import 'package:flosy/data/translations.dart';
 import 'package:flosy/home_page/Cubit/home_cubit.dart';
-import 'package:flosy/settings_page/cubit.dart';
-import 'package:flosy/settings_page/state.dart';
+import 'package:flosy/settings_page/cubit/settings_cubit.dart';
+import 'package:flosy/settings_page/cubit/settings_state.dart';
 import 'package:flosy/data/transaction_model.dart';
-import 'package:flosy/add_transctions/add_expense_cubit.dart';
-import 'package:flosy/add_transctions/add_expense_state.dart';
+import 'package:flosy/add_transctions/cubit/add_expense_cubit.dart';
+import 'package:flosy/add_transctions/cubit/add_expense_state.dart';
 import 'package:flosy/budget_alert.dart';
 
 class AddExpenseScreen extends StatelessWidget {
@@ -92,8 +92,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
     }
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.day}/${date.month}/${date.year}';
+  String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -102,11 +101,14 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
         final t = appTranslations[langState.code]!;
         final isArabic = langState.code == 'ar';
         final isDark = context.watch<ThemeCubit>().state;
-        
-        final backgroundColor = isDark ? AppColors.backgroundDark : Colors.white;
+
+        final backgroundColor = isDark
+            ? AppColors.backgroundDark
+            : Colors.white;
         final textColor = isDark ? Colors.white : Colors.black;
-        final cardBackgroundColor =
-            isDark ? const Color(0xFF2C2C2C) : Colors.white;
+        final cardBackgroundColor = isDark
+            ? const Color(0xFF2C2C2C)
+            : Colors.white;
 
         return Directionality(
           textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -125,15 +127,17 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
                       );
                     }
                     if (context.mounted) {
-                      Navigator.of(context).pop(
-                        state.isEditing ? null : state.savedTransaction,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pop(state.isEditing ? null : state.savedTransaction);
                     }
                   } else if (state.status == AddExpenseStatus.failure &&
                       state.errorMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(t[state.errorMessage!] ?? state.errorMessage!),
+                        content: Text(
+                          t[state.errorMessage!] ?? state.errorMessage!,
+                        ),
                         backgroundColor: AppColors.expense,
                       ),
                     );
@@ -184,8 +188,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
                             ),
                             const SizedBox(height: 8),
                             _DateField(
-                              onTap: (date) =>
-                                  _pickDate(context, date, isDark),
+                              onTap: (date) => _pickDate(context, date, isDark),
                               formatDate: _formatDate,
                               isDark: isDark,
                               cardBackgroundColor: cardBackgroundColor,
@@ -235,7 +238,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
             onTap: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
-            child:             Text(
+            child: Text(
               context.watch<AddExpenseCubit>().state.isEditing
                   ? (t['editTransaction'] ?? t['addTransaction']!)
                   : t['addTransaction']!,
@@ -324,7 +327,9 @@ class _AmountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final symbol = context.watch<CurrencyCubit>().state.symbol;
-    final inputBgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA);
+    final inputBgColor = isDark
+        ? const Color(0xFF121212)
+        : const Color(0xFFF8F9FA);
     final inputTextColor = isDark ? Colors.white : Colors.black;
     final hintColor = isDark ? Colors.white38 : Colors.grey.shade400;
 
@@ -477,7 +482,9 @@ class _DateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconBgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF0F0F0);
+    final iconBgColor = isDark
+        ? const Color(0xFF121212)
+        : const Color(0xFFF0F0F0);
 
     return BlocBuilder<AddExpenseCubit, AddExpenseState>(
       buildWhen: (previous, current) => previous.date != current.date,
@@ -577,18 +584,18 @@ class _TypeSelector extends StatelessWidget {
                 label: t['expense']!,
                 selected: state.type == TransactionType.expense,
                 isDark: isDark,
-                onTap: () => context
-                    .read<AddExpenseCubit>()
-                    .typeChanged(TransactionType.expense),
+                onTap: () => context.read<AddExpenseCubit>().typeChanged(
+                  TransactionType.expense,
+                ),
               ),
               _typeButton(
                 context: context,
                 label: t['income']!,
                 selected: state.type == TransactionType.income,
                 isDark: isDark,
-                onTap: () => context
-                    .read<AddExpenseCubit>()
-                    .typeChanged(TransactionType.income),
+                onTap: () => context.read<AddExpenseCubit>().typeChanged(
+                  TransactionType.income,
+                ),
               ),
             ],
           ),
