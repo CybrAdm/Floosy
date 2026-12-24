@@ -85,6 +85,6 @@ lib/
 
 Each feature folder keeps its Cubit and state in its own `cubit/` folder.
 
-## Author
+## Credits
 
-**Adam Ahmed Abdelbaset** · [GitHub](https://github.com/CybrAdm) · [LinkedIn](https://linkedin.com/in/adamahmed6)
+Team project from a university summer training program. This repository is maintained by **Adam Ahmed Abdelbaset** · [GitHub](https://github.com/CybrAdm) · [LinkedIn](https://linkedin.com/in/adamahmed6)
